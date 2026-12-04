@@ -1,0 +1,433 @@
+﻿<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Walpmake Web - Huawei Band 9 HWT Maker</title>
+<style>
+  :root { --bg: #0f1115; --card: #181b22; --border: #2a2f3a; --text: #eef1f6; --muted: #9aa3b2; --accent: #3b82f6; }
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); display: flex; min-height: 100vh; }
+  .layout { display: grid; grid-template-columns: 320px 1fr; width: 100%; max-width: 1120px; margin: auto; gap: 24px; padding: 24px; }
+  @media (max-width: 820px) { .layout { grid-template-columns: 1fr; } }
+  .preview-panel { display: flex; flex-direction: column; align-items: center; gap: 14px; background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 20px; }
+  .bezel { background: #000; padding: 14px; border-radius: 34px; border: 3px solid #333844; box-shadow: 0 16px 40px rgba(0,0,0,0.5); }
+  canvas { display: block; width: 194px; height: 368px; border-radius: 22px; background: #000; cursor: grab; touch-action: none; }
+  canvas:active { cursor: grabbing; }
+  .controls-panel { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  label { font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+  input[type="text"], select { background: #101319; color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); }
+  button { background: #232834; color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; font-size: 13px; cursor: pointer; }
+  button:hover { background: #2d3342; }
+  button.primary { background: var(--accent); border-color: var(--accent); font-weight: 600; }
+  button.primary:disabled { opacity: 0.4; cursor: not-allowed; }
+  button.active { border-color: var(--accent); background: rgba(59,130,246,0.2); }
+  .thumbs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; width: 100%; }
+  .thumb { position: relative; flex: 0 0 48px; height: 72px; border-radius: 8px; overflow: hidden; border: 2px solid transparent; cursor: pointer; }
+  .thumb.active { border-color: var(--accent); }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .budget-bar { width: 100%; height: 8px; background: #101319; border-radius: 99px; overflow: hidden; }
+  .budget-fill { height: 100%; background: var(--accent); transition: width 0.2s; }
+  .budget-fill.warn { background: #ef4444; }
+  .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+  .tab-content { display: none; flex-direction: column; gap: 12px; }
+  .tab-content.active { display: flex; }
+  .small { font-size: 12px; color: var(--muted); }
+  .check { flex-direction: row; align-items: center; gap: 6px; cursor: pointer; color: var(--text); }
+</style>
+</head>
+<body>
+<div class="layout">
+  <div class="preview-panel">
+    <div class="row" style="width:100%; justify-content:space-between;">
+      <strong>Preview 194×368</strong>
+      <button id="simBtn" onclick="toggleSim()">Simulasi Tap: OFF</button>
+    </div>
+    <div class="bezel">
+      <canvas id="cv" width="194" height="368"></canvas>
+    </div>
+    <div class="small" id="hint">Drag untuk geser foto, scroll untuk zoom</div>
+    <div class="row">
+      <button onclick="movePhoto(-1)">&larr; Geser</button>
+      <button onclick="movePhoto(1)">Geser &rarr;</button>
+      <button onclick="deletePhoto()" style="color:#f87171;">Hapus</button>
+    </div>
+    <div class="thumbs" id="thumbs"></div>
+  </div>
+
+  <div class="controls-panel">
+    <div class="row" style="justify-content:space-between;">
+      <h3 style="margin:0;">Walpmake Web</h3>
+      <input type="file" id="fileIn" accept="image/*" multiple hidden>
+      <button class="primary" onclick="document.getElementById('fileIn').click()">+ Tambah Foto</button>
+    </div>
+
+    <div class="tabs">
+      <button class="active" onclick="openTab('shape', this)">Bentuk &amp; Filter</button>
+      <button onclick="openTab('clock', this)">Widget Jam</button>
+      <button onclick="openTab('export', this)">Memori &amp; Ekspor</button>
+    </div>
+
+    <div id="tab-shape" class="tab-content active">
+      <div class="grid-2">
+        <label>Bentuk Wallpaper
+          <select id="shape" onchange="render()">
+            <option value="FULL">Full Screen</option>
+            <option value="ROUNDED">Rounded Card</option>
+            <option value="CIRCLE">Circle</option>
+            <option value="SQUIRCLE">Squircle</option>
+            <option value="ARCH">Arch (Kubah)</option>
+            <option value="POLAROID">Polaroid</option>
+          </select>
+        </label>
+        <label>Filter Foto Aktif
+          <select id="filter" onchange="updateActivePhoto()">
+            <option value="ORIGINAL">Original</option>
+            <option value="BW">Hitam Putih</option>
+            <option value="WARM">Hangat (Warm)</option>
+            <option value="COOL">Dingin (Cool)</option>
+          </select>
+        </label>
+      </div>
+      <div class="grid-2">
+        <label>Radius Sudut <input type="range" id="radius" min="0" max="60" value="24" oninput="render()"></label>
+        <label>Zoom Foto Aktif <input type="range" id="zoom" min="0.5" max="3" step="0.05" value="1" oninput="updateActivePhoto()"></label>
+      </div>
+      <div class="grid-2">
+        <label>Kecerahan <input type="range" id="bright" min="50" max="150" value="100" oninput="updateActivePhoto()"></label>
+        <label>Kontras <input type="range" id="contrast" min="50" max="150" value="100" oninput="updateActivePhoto()"></label>
+      </div>
+      <div class="row">
+        <label class="check"><input type="checkbox" id="showBorder" onchange="render()"> Bingkai Tipis</label>
+        <input type="color" id="borderColor" value="#ffffff" onchange="render()">
+        <label class="check"><input type="checkbox" id="showScrim" checked onchange="render()"> Gradient Scrim Jam</label>
+      </div>
+    </div>
+
+    <div id="tab-clock" class="tab-content">
+      <div class="grid-2">
+        <label>Layout Jam
+          <select id="clockLayout" onchange="render()">
+            <option value="HORIZONTAL">Horizontal (09:41)</option>
+            <option value="VERTICAL">Vertikal Tumpuk</option>
+          </select>
+        </label>
+        <label>Posisi Jam
+          <select id="clockPos" onchange="render()">
+            <option value="TOP">Atas</option>
+            <option value="CENTER">Tengah</option>
+            <option value="BOTTOM" selected>Bawah</option>
+          </select>
+        </label>
+      </div>
+      <div class="grid-2">
+        <label>Area Ketuk (Tap Zone)
+          <select id="tapZone">
+            <option value="FULL">Seluruh Layar</option>
+            <option value="CENTER">Area Tengah</option>
+            <option value="BOTTOM">Setengah Bawah</option>
+          </select>
+        </label>
+        <label>Warna Teks Jam
+          <div class="row">
+            <input type="color" id="clockColor" value="#ffffff" onchange="render()">
+            <button onclick="autoClockColor()">Auto Kontras</button>
+          </div>
+        </label>
+      </div>
+      <div class="row">
+        <label class="check"><input type="checkbox" id="wDate" checked onchange="render()"> Tanggal</label>
+        <label class="check"><input type="checkbox" id="wBatt" onchange="render()"> Baterai</label>
+        <label class="check"><input type="checkbox" id="wSteps" onchange="render()"> Langkah</label>
+        <label class="check"><input type="checkbox" id="wHr" onchange="render()"> Detak Jantung</label>
+      </div>
+    </div>
+
+    <div id="tab-export" class="tab-content">
+      <label>Nama File Tema (.hwt)
+        <input type="text" id="themeTitle" value="Band9_Custom_Album">
+      </label>
+      <label>Kualitas JPEG (<span id="qVal">78</span>%)
+        <input type="range" id="jpegQ" min="40" max="95" value="78" oninput="document.getElementById('qVal').textContent=this.value; estimateBudget()">
+      </label>
+      <div>
+        <div class="row" style="justify-content:space-between; margin-bottom:4px;">
+          <span class="small">Estimasi Memori Band 9</span>
+          <span class="small" id="budgetText">0 KB / 1800 KB</span>
+        </div>
+        <div class="budget-bar"><div class="budget-fill" id="budgetFill" style="width:0%"></div></div>
+      </div>
+      <button class="primary" id="exportBtn" onclick="exportHwt()" disabled>Unduh File .hwt</button>
+      <div class="small" id="status"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const W = 194, H = 368;
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+let photos = [], activeIdx = 0, simMode = false, dragging = false, lastX = 0, lastY = 0;
+
+document.getElementById('fileIn').addEventListener('change', async (e) => {
+  for (const file of e.target.files) {
+    const img = await loadImage(URL.createObjectURL(file));
+    photos.push({ img, url: img.src, scale: 1, ox: 0, oy: 0, filter: 'ORIGINAL', bright: 100, contrast: 100 });
+  }
+  if (photos.length && activeIdx >= photos.length) activeIdx = 0;
+  syncControls(); renderThumbs(); render(); estimateBudget();
+  document.getElementById('exportBtn').disabled = photos.length === 0;
+});
+
+function loadImage(src) {
+  return new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.src = src; });
+}
+
+function openTab(name, btn) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tabs button').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  btn.classList.add('active');
+}
+
+function toggleSim() {
+  simMode = !simMode;
+  document.getElementById('simBtn').textContent = 'Simulasi Tap: ' + (simMode ? 'ON' : 'OFF');
+  document.getElementById('hint').textContent = simMode ? 'Ketuk layar preview untuk ganti foto' : 'Drag untuk geser foto, scroll untuk zoom';
+}
+
+cv.addEventListener('pointerdown', (e) => {
+  if (!photos.length) return;
+  if (simMode) { activeIdx = (activeIdx + 1) % photos.length; syncControls(); renderThumbs(); render(); return; }
+  dragging = true; lastX = e.clientX; lastY = e.clientY; cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener('pointermove', (e) => {
+  if (!dragging || !photos.length) return;
+  photos[activeIdx].ox += (e.clientX - lastX);
+  photos[activeIdx].oy += (e.clientY - lastY);
+  lastX = e.clientX; lastY = e.clientY;
+  render();
+});
+cv.addEventListener('pointerup', () => dragging = false);
+cv.addEventListener('wheel', (e) => {
+  if (!photos.length || simMode) return;
+  e.preventDefault();
+  const p = photos[activeIdx];
+  p.scale = Math.min(3, Math.max(0.5, p.scale - e.deltaY * 0.001));
+  document.getElementById('zoom').value = p.scale.toFixed(2);
+  render();
+}, { passive: false });
+
+function syncControls() {
+  if (!photos.length) return;
+  const p = photos[activeIdx];
+  document.getElementById('filter').value = p.filter;
+  document.getElementById('zoom').value = p.scale;
+  document.getElementById('bright').value = p.bright;
+  document.getElementById('contrast').value = p.contrast;
+}
+
+function updateActivePhoto() {
+  if (!photos.length) return;
+  const p = photos[activeIdx];
+  p.filter = document.getElementById('filter').value;
+  p.scale = parseFloat(document.getElementById('zoom').value);
+  p.bright = parseInt(document.getElementById('bright').value);
+  p.contrast = parseInt(document.getElementById('contrast').value);
+  render();
+}
+
+function movePhoto(dir) {
+  const n = activeIdx + dir;
+  if (n < 0 || n >= photos.length) return;
+  [photos[activeIdx], photos[n]] = [photos[n], photos[activeIdx]];
+  activeIdx = n; renderThumbs(); render();
+}
+
+function deletePhoto() {
+  if (!photos.length) return;
+  photos.splice(activeIdx, 1);
+  activeIdx = Math.max(0, activeIdx - 1);
+  renderThumbs(); syncControls(); render(); estimateBudget();
+  document.getElementById('exportBtn').disabled = photos.length === 0;
+}
+
+function renderThumbs() {
+  const wrap = document.getElementById('thumbs');
+  wrap.innerHTML = '';
+  photos.forEach((p, i) => {
+    const d = document.createElement('div');
+    d.className = 'thumb' + (i === activeIdx ? ' active' : '');
+    d.innerHTML = `<img src="${p.url}">`;
+    d.onclick = () => { activeIdx = i; syncControls(); renderThumbs(); render(); };
+    wrap.appendChild(d);
+  });
+}
+
+function buildShapePath(c) {
+  const s = document.getElementById('shape').value;
+  const r = parseInt(document.getElementById('radius').value);
+  c.beginPath();
+  if (s === 'FULL') { c.rect(0, 0, W, H); }
+  else if (s === 'ROUNDED') { c.roundRect(10, 14, W - 20, H - 28, r); }
+  else if (s === 'CIRCLE') { c.arc(W / 2, H / 2 - 20, 82, 0, Math.PI * 2); }
+  else if (s === 'SQUIRCLE') { c.roundRect(14, 54, W - 28, 220, 46); }
+  else if (s === 'ARCH') {
+    c.moveTo(14, 270); c.lineTo(14, 110); c.arc(W / 2, 110, W / 2 - 14, Math.PI, 0);
+    c.lineTo(W - 14, 270); c.closePath();
+  } else if (s === 'POLAROID') { c.roundRect(14, 26, W - 28, 220, 12); }
+}
+
+function drawPhotoToContext(c, p, includeWidgets) {
+  c.fillStyle = '#000000';
+  c.fillRect(0, 0, W, H);
+  if (p) {
+    c.save();
+    buildShapePath(c);
+    c.clip();
+    let f = `brightness(${p.bright}%) contrast(${p.contrast}%)`;
+    if (p.filter === 'BW') f += ' grayscale(100%)';
+    if (p.filter === 'WARM') f += ' sepia(35%) saturate(130%)';
+    if (p.filter === 'COOL') f += ' hue-rotate(180deg) saturate(85%)';
+    c.filter = f;
+    const baseScale = Math.max(W / p.img.width, H / p.img.height) * p.scale;
+    const dw = p.img.width * baseScale, dh = p.img.height * baseScale;
+    c.drawImage(p.img, (W - dw) / 2 + p.ox, (H - dh) / 2 + p.oy, dw, dh);
+    c.restore();
+
+    if (document.getElementById('showBorder').checked) {
+      c.save(); buildShapePath(c);
+      c.strokeStyle = document.getElementById('borderColor').value;
+      c.lineWidth = 3; c.stroke(); c.restore();
+    }
+  }
+  if (document.getElementById('showScrim').checked) {
+    const pos = document.getElementById('clockPos').value;
+    const y0 = pos === 'TOP' ? 0 : pos === 'CENTER' ? 110 : 230;
+    const g = c.createLinearGradient(0, y0, 0, y0 + 138);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, 'rgba(0,0,0,0.55)'); g.addColorStop(1, 'rgba(0,0,0,0.75)');
+    c.fillStyle = g; c.fillRect(0, y0, W, 138);
+  }
+  if (includeWidgets) {
+    const pos = document.getElementById('clockPos').value;
+    const y = pos === 'TOP' ? 58 : pos === 'CENTER' ? 190 : 318;
+    c.fillStyle = document.getElementById('clockColor').value;
+    c.textAlign = 'center';
+    if (document.getElementById('clockLayout').value === 'HORIZONTAL') {
+      c.font = '700 38px system-ui'; c.fillText('09:41', W / 2, y);
+    } else {
+      c.font = '700 34px system-ui'; c.fillText('09', W / 2, y - 18); c.fillText('41', W / 2, y + 16);
+    }
+    c.font = '500 12px system-ui';
+    const meta = [];
+    if (document.getElementById('wDate').checked) meta.push('Jum, 04 Des');
+    if (document.getElementById('wBatt').checked) meta.push('88%');
+    if (meta.length) c.fillText(meta.join(' • '), W / 2, y + 28);
+    const health = [];
+    if (document.getElementById('wSteps').checked) health.push('8420 stp');
+    if (document.getElementById('wHr').checked) health.push('72 bpm');
+    if (health.length) c.fillText(health.join('  '), W / 2, y + 44);
+  }
+}
+
+function render() { drawPhotoToContext(ctx, photos[activeIdx], true); }
+
+function autoClockColor() {
+  if (!photos.length) return;
+  const off = document.createElement('canvas'); off.width = W; off.height = H;
+  const oc = off.getContext('2d'); drawPhotoToContext(oc, photos[activeIdx], false);
+  const pos = document.getElementById('clockPos').value;
+  const y = pos === 'TOP' ? 20 : pos === 'CENTER' ? 150 : 280;
+  const data = oc.getImageData(20, y, W - 40, 60).data;
+  let lum = 0;
+  for (let i = 0; i < data.length; i += 4) lum += 0.299 * data[i] + 0.587 * data[i+1] + 0.114 * data[i+2];
+  const avg = lum / (data.length / 4);
+  document.getElementById('clockColor').value = avg > 135 ? '#000000' : '#ffffff';
+  render();
+}
+
+function estimateBudget() {
+  const q = parseInt(document.getElementById('jpegQ').value);
+  const estPerPhotoKb = Math.round(14 + (q - 40) * 0.45);
+  const totalKb = photos.length * estPerPhotoKb + 15;
+  document.getElementById('budgetText').textContent = `${totalKb} KB / 1800 KB (${photos.length} foto)`;
+  const fill = document.getElementById('budgetFill');
+  fill.style.width = Math.min(100, (totalKb / 1800) * 100) + '%';
+  fill.classList.toggle('warn', totalKb > 1800);
+}
+
+// Pure JS ZIP (STORED) + CRC32
+const crcTable = new Uint32Array(256).map((_, n) => {
+  let c = n; for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); return c >>> 0;
+});
+function crc32(bytes) {
+  let c = 0xFFFFFFFF; for (let i = 0; i < bytes.length; i++) c = crcTable[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function buildZipStored(entries) {
+  const enc = new TextEncoder(), locals = [], centrals = [];
+  let offset = 0;
+  for (const e of entries) {
+    const nameB = enc.encode(e.name), data = e.data, crc = crc32(data);
+    const lh = new Uint8Array(30 + nameB.length), lv = new DataView(lh.buffer);
+    lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true); lv.setUint16(8, 0, true);
+    lv.setUint32(14, crc, true); lv.setUint32(18, data.length, true); lv.setUint32(22, data.length, true);
+    lv.setUint16(26, nameB.length, true); lh.set(nameB, 30);
+    locals.push(lh, data);
+
+    const ch = new Uint8Array(46 + nameB.length), cv2 = new DataView(ch.buffer);
+    cv2.setUint32(0, 0x02014b50, true); cv2.setUint16(4, 20, true); cv2.setUint16(6, 20, true);
+    cv2.setUint16(10, 0, true); cv2.setUint32(16, crc, true); cv2.setUint32(20, data.length, true);
+    cv2.setUint32(24, data.length, true); cv2.setUint16(28, nameB.length, true); cv2.setUint32(42, offset, true);
+    ch.set(nameB, 46); centrals.push(ch);
+    offset += lh.length + data.length;
+  }
+  const cSize = centrals.reduce((a, b) => a + b.length, 0);
+  const eocd = new Uint8Array(22), ev = new DataView(eocd.buffer);
+  ev.setUint32(0, 0x06054b50, true); ev.setUint16(8, entries.length, true); ev.setUint16(10, entries.length, true);
+  ev.setUint32(12, cSize, true); ev.setUint32(16, offset, true);
+  return new Blob([...locals, ...centrals, eocd], { type: 'application/octet-stream' });
+}
+
+async function exportHwt() {
+  const title = (document.getElementById('themeTitle').value || 'Band9_Album').replace(/[^a-zA-Z0-9_-]/g, '_');
+  const q = parseInt(document.getElementById('jpegQ').value) / 100;
+  const off = document.createElement('canvas'); off.width = W; off.height = H;
+  const oc = off.getContext('2d');
+  const entries = [], names = [];
+
+  for (let i = 0; i < photos.length; i++) {
+    drawPhotoToContext(oc, photos[i], false);
+    const blob = await new Promise(r => off.toBlob(r, 'image/jpeg', q));
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    const name = `bg_${String(i + 1).padStart(2, '0')}.jpg`;
+    names.push(name);
+    entries.push({ name: `com.huawei.watchface/res/drawable-xxhdpi/${name}`, data: bytes });
+    if (i === 0) entries.push({ name: 'preview.jpg', data: bytes });
+  }
+
+  const enc = new TextEncoder();
+  const descXml = `<?xml version="1.0" encoding="utf-8"?>\n<HwTheme><title>${title}</title><title-cn>${title}</title-cn><author>WalpmakeWeb</author><designer>WalpmakeWeb</designer><screen>194x368</screen><version>1.0.0</version><font>Default</font><font-cn>Default</font-cn><briefinfo>Album ${names.length} Foto</briefinfo></HwTheme>`;
+  const tz = document.getElementById('tapZone').value;
+  const ty = tz === 'CENTER' ? 92 : tz === 'BOTTOM' ? 184 : 0;
+  const th = tz === 'FULL' ? H : 184;
+  const pos = document.getElementById('clockPos').value;
+  const cy = pos === 'TOP' ? 30 : pos === 'CENTER' ? 160 : 290;
+  const color = document.getElementById('clockColor').value;
+  const imgNodes = names.map((n, i) => `<Image index="${i}" name="${n}" />`).join('\n    ');
+  const cfgXml = `<?xml version="1.0" encoding="utf-8"?>\n<WatchFace width="${W}" height="${H}">\n  <Widget type="ImageSwitch" x="0" y="${ty}" width="${W}" height="${th}" touchAction="next">\n    ${imgNodes}\n  </Widget>\n  <Widget type="DigitalClock" x="20" y="${cy}" width="154" height="50" align="center" color="${color}" fontSize="36" />\n</WatchFace>`;
+
+  entries.push({ name: 'description.xml', data: enc.encode(descXml) });
+  entries.push({ name: 'com.huawei.watchface/watch_face_config.xml', data: enc.encode(cfgXml) });
+
+  const zipBlob = buildZipStored(entries);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(zipBlob); a.download = `${title}.hwt`; a.click();
+  document.getElementById('status').textContent = `Selesai: ${title}.hwt (${(zipBlob.size / 1024).toFixed(1)} KB)`;
+}
+render();
+</script>
+</body>
+</html>
