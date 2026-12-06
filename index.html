@@ -1,433 +1,2596 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Walpmake Web - Huawei Band 9 HWT Maker</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Walpmake — Editor Watch Face Huawei Band 9</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23FF4D2D'/%3E%3Crect x='9' y='5' width='14' height='22' rx='5' fill='none' stroke='%23fff' stroke-width='2.4'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23fff'/%3E%3C/svg%3E">
 <style>
-  :root { --bg: #0f1115; --card: #181b22; --border: #2a2f3a; --text: #eef1f6; --muted: #9aa3b2; --accent: #3b82f6; }
-  * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-  body { margin: 0; background: var(--bg); color: var(--text); display: flex; min-height: 100vh; }
-  .layout { display: grid; grid-template-columns: 320px 1fr; width: 100%; max-width: 1120px; margin: auto; gap: 24px; padding: 24px; }
-  @media (max-width: 820px) { .layout { grid-template-columns: 1fr; } }
-  .preview-panel { display: flex; flex-direction: column; align-items: center; gap: 14px; background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 20px; }
-  .bezel { background: #000; padding: 14px; border-radius: 34px; border: 3px solid #333844; box-shadow: 0 16px 40px rgba(0,0,0,0.5); }
-  canvas { display: block; width: 194px; height: 368px; border-radius: 22px; background: #000; cursor: grab; touch-action: none; }
-  canvas:active { cursor: grabbing; }
-  .controls-panel { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
-  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  label { font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
-  input[type="text"], select { background: #101319; color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 13px; }
-  input[type="range"] { width: 100%; accent-color: var(--accent); }
-  button { background: #232834; color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; font-size: 13px; cursor: pointer; }
-  button:hover { background: #2d3342; }
-  button.primary { background: var(--accent); border-color: var(--accent); font-weight: 600; }
-  button.primary:disabled { opacity: 0.4; cursor: not-allowed; }
-  button.active { border-color: var(--accent); background: rgba(59,130,246,0.2); }
-  .thumbs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; width: 100%; }
-  .thumb { position: relative; flex: 0 0 48px; height: 72px; border-radius: 8px; overflow: hidden; border: 2px solid transparent; cursor: pointer; }
-  .thumb.active { border-color: var(--accent); }
-  .thumb img { width: 100%; height: 100%; object-fit: cover; }
-  .budget-bar { width: 100%; height: 8px; background: #101319; border-radius: 99px; overflow: hidden; }
-  .budget-fill { height: 100%; background: var(--accent); transition: width 0.2s; }
-  .budget-fill.warn { background: #ef4444; }
-  .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
-  .tab-content { display: none; flex-direction: column; gap: 12px; }
-  .tab-content.active { display: flex; }
-  .small { font-size: 12px; color: var(--muted); }
-  .check { flex-direction: row; align-items: center; gap: 6px; cursor: pointer; color: var(--text); }
+  @property --value {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 0;
+  }
+
+  :root {
+    --bg: #F1F3F5;
+    --surface: #FFFFFF;
+    --surface-subtle: #F5F7FA;
+    --border: rgba(15, 23, 42, 0.08);
+    --border-strong: rgba(15, 23, 42, 0.14);
+    --text: #181C24;
+    --muted: #667085;
+    --accent: #FF4D2D;
+    --accent-hover: #E54022;
+    --accent-soft: rgba(255, 77, 45, 0.10);
+    --danger: #D92D20;
+    --ok: #12B76A;
+    --track: #848E9E;
+    --radius-outer: 24px;
+    --radius-inner: 16px;
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+    --target-size: 36px;
+  }
+
+  @media (pointer: coarse) {
+    :root { --target-size: 44px; }
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html {
+    background: var(--bg);
+    color: var(--text);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size-adjust: from-font;
+    font-size: 14px;
+    line-height: 1.45;
+    overflow-wrap: break-word;
+    padding:
+      max(16px, env(safe-area-inset-top, 0px))
+      max(16px, env(safe-area-inset-right, 0px))
+      max(24px, env(safe-area-inset-bottom, 0px))
+      max(16px, env(safe-area-inset-left, 0px));
+  }
+
+  h1, h2, h3 {
+    margin: 0;
+    text-wrap: balance;
+    letter-spacing: -0.02em;
+  }
+
+  p {
+    margin: 0;
+    text-wrap: pretty;
+  }
+
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .shell {
+    width: 100%;
+    max-width: 1080px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-outer);
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 20px;
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-inline-size: 0;
+  }
+
+  .brand-mark {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+  }
+
+  .brand h1 {
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  .brand-sub {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .ring-pill {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 12px 6px 8px;
+    border-radius: var(--radius-inner);
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+  }
+
+  .ring-meta {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.25;
+  }
+
+  .ring-title {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .ring-val {
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .progress-ring-wrapper {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+  }
+
+  progress.progress-ring {
+    --size: 38px;
+    --thickness: 5px;
+    --track-color: #E4E7EC;
+    --fill-color: var(--accent);
+    --value: attr(value type(<number>), 0);
+    width: var(--size);
+    height: var(--size);
+    appearance: none;
+    border-radius: 50%;
+    background: conic-gradient(
+      var(--fill-color) calc(var(--value) * 1%),
+      var(--track-color) 0
+    );
+    background-clip: border-area;
+    border: var(--thickness) solid transparent;
+    background-origin: border-box;
+    transition: --value 0s linear;
+  }
+
+  progress.progress-ring.ring-lg {
+    --size: 96px;
+    --thickness: 11px;
+  }
+
+  progress.progress-ring[data-state="warn"] {
+    --fill-color: #F79009;
+  }
+
+  progress.progress-ring[data-state="over"] {
+    --fill-color: var(--danger);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    progress.progress-ring {
+      transition: --value 0.3s var(--ease-out);
+    }
+  }
+
+  @media (forced-colors: active) {
+    progress.progress-ring {
+      forced-color-adjust: none;
+      --fill-color: CanvasText;
+      --track-color: Canvas;
+    }
+  }
+
+  @supports not (background-clip: border-area) {
+    progress.progress-ring {
+      mask-image: radial-gradient(
+        transparent calc(50% - var(--thickness)),
+        black calc(50% - var(--thickness) + 0.5px)
+      );
+      border: 0;
+    }
+  }
+
+  progress.progress-ring::-webkit-progress-bar { display: none; background: none; }
+  progress.progress-ring::-webkit-progress-value { display: none; background: none; }
+  progress.progress-ring::-moz-progress-bar { display: none; background: none; }
+
+  .progress-ring-content {
+    position: absolute;
+    text-align: center;
+    pointer-events: none;
+    line-height: 1.1;
+  }
+
+  .ring-center-sm {
+    font-size: 9px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .ring-center-lg {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .ring-center-sub {
+    font-size: 10px;
+    color: var(--muted);
+    display: block;
+  }
+
+  .main-grid {
+    display: grid;
+    grid-template-columns: 356px minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+
+  @media (max-width: 860px) {
+    .main-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .preview-panel,
+  .controls-panel {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-inline-size: 0;
+  }
+
+  .preview-panel {
+    align-items: center;
+  }
+
+  .panel-head {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .panel-title {
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .bezel {
+    background: #14171D;
+    padding: 16px 14px;
+    border-radius: 38px;
+    border: 3px solid #2A303C;
+    box-shadow:
+      0 14px 32px rgba(15, 23, 42, 0.16),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    position: relative;
+  }
+
+  .bezel::after {
+    content: "";
+    position: absolute;
+    right: -6px;
+    top: 120px;
+    width: 4px;
+    height: 44px;
+    border-radius: 0 3px 3px 0;
+    background: #384050;
+  }
+
+  .screen-stage {
+    position: relative;
+    width: 194px;
+    height: 368px;
+    border-radius: 22px;
+    overflow: hidden;
+    background: #000000;
+    flex: 0 0 auto;
+    content-visibility: auto;
+    contain-intrinsic-size: 194px 368px;
+  }
+
+  #cv {
+    display: block;
+    width: 194px;
+    height: 368px;
+    background: #000000;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  #cv:active {
+    cursor: grabbing;
+  }
+
+  .edge-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .edge-bar {
+    position: absolute;
+    opacity: 0;
+    transition: opacity 150ms var(--ease-out);
+  }
+
+  .edge-bar.hit {
+    opacity: 1;
+  }
+
+  .edge-bar.top {
+    top: 0; left: 0; right: 0; height: 4px;
+    background: linear-gradient(to bottom, rgba(255, 77, 45, 0.95), rgba(255, 77, 45, 0));
+  }
+
+  .edge-bar.bottom {
+    bottom: 0; left: 0; right: 0; height: 4px;
+    background: linear-gradient(to top, rgba(255, 77, 45, 0.95), rgba(255, 77, 45, 0));
+  }
+
+  .edge-bar.left {
+    top: 0; bottom: 0; left: 0; width: 4px;
+    background: linear-gradient(to right, rgba(255, 77, 45, 0.95), rgba(255, 77, 45, 0));
+  }
+
+  .edge-bar.right {
+    top: 0; bottom: 0; right: 0; width: 4px;
+    background: linear-gradient(to left, rgba(255, 77, 45, 0.95), rgba(255, 77, 45, 0));
+  }
+
+  .edge-badge {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(24, 28, 36, 0.88);
+    border: 1px solid rgba(255, 77, 45, 0.7);
+    color: #FFFFFF;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translate(-50%, 0) scale(0.95);
+    transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out);
+  }
+
+  .edge-badge.visible {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+
+  .gif-float-btn {
+    position: absolute;
+    bottom: 10px;
+    right: 10px;
+    min-inline-size: 36px;
+    min-block-size: 32px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(24, 28, 36, 0.84);
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    z-index: 3;
+    backdrop-filter: blur(6px);
+  }
+
+  .gif-float-btn[hidden] {
+    display: none;
+  }
+
+  .subcard {
+    width: 100%;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-inner);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-inline-size: 0;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    min-inline-size: 0;
+  }
+
+  .row-between {
+    justify-content: space-between;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  @media (max-width: 540px) {
+    .grid-2 {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  button, select, input[type="text"], input[type="color"] {
+    font-family: inherit;
+    font-size: 13px;
+    color: var(--text);
+  }
+
+  button {
+    min-block-size: var(--target-size);
+    min-inline-size: var(--target-size);
+    padding: 0 12px;
+    border-radius: var(--radius-inner);
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: transform 140ms var(--ease-out), background-color 140ms var(--ease-out), border-color 140ms var(--ease-out);
+  }
+
+  button:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  button:focus-visible,
+  select:focus-visible,
+  input:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    button:hover:not(:disabled) {
+      background: #EEF1F4;
+    }
+    button.primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+  }
+
+  button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #FFFFFF;
+  }
+
+  button.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  button.danger {
+    color: var(--danger);
+  }
+
+  button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  button.icon-sq {
+    padding: 0 10px;
+    font-weight: 700;
+  }
+
+  label.field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    min-inline-size: 0;
+  }
+
+  .field-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .field-val {
+    color: var(--text);
+    font-weight: 700;
+  }
+
+  input[type="text"],
+  select {
+    min-block-size: var(--target-size);
+    width: 100%;
+    padding: 0 12px;
+    border-radius: var(--radius-inner);
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+  }
+
+  input[type="color"] {
+    min-block-size: var(--target-size);
+    min-inline-size: 46px;
+    padding: 4px;
+    border-radius: 12px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    cursor: pointer;
+  }
+
+  label.check {
+    min-block-size: var(--target-size);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 10px;
+    border-radius: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    cursor: pointer;
+  }
+
+  input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  /* Native range slider styling (modern-web-guidance) */
+  input[type="range"] {
+    --slider-track-size: 6px;
+    --slider-thumb-size: 20px;
+    --slider-track-radius: 999px;
+    --slider-thumb-radius: 50%;
+    --slider-track-color: var(--track);
+    --slider-fill-color: var(--accent);
+    --slider-thumb-color: var(--accent);
+    --slider-direction: to right;
+    --attr-min: attr(min type(<number>), 0);
+    --attr-max: attr(max type(<number>), 100);
+    --control-value: attr(value type(<number>), 50);
+    --slider-progress: calc(
+      progress(var(--control-value), var(--attr-min), var(--attr-max)) * 100%
+    );
+
+    appearance: none;
+    inline-size: 100%;
+    min-inline-size: 0;
+    block-size: var(--target-size);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  @supports not (opacity: progress(1, 0, 100)) {
+    input[type="range"] {
+      --slider-progress: calc(
+        (var(--control-value) - var(--attr-min)) /
+        (var(--attr-max) - var(--attr-min)) * 100%
+      );
+    }
+  }
+
+  input[type="range"]::-webkit-slider-runnable-track {
+    block-size: var(--slider-track-size);
+    border: 0;
+    border-radius: var(--slider-track-radius);
+    background: linear-gradient(
+      var(--slider-direction),
+      var(--slider-fill-color) var(--slider-progress),
+      var(--slider-track-color) var(--slider-progress)
+    );
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    inline-size: var(--slider-thumb-size);
+    block-size: var(--slider-thumb-size);
+    margin-block-start: calc((var(--slider-track-size) - var(--slider-thumb-size)) / 2);
+    border: 2px solid #FFFFFF;
+    border-radius: var(--slider-thumb-radius);
+    background: var(--slider-thumb-color);
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+  }
+
+  input[type="range"]::-moz-range-track {
+    block-size: var(--slider-track-size);
+    border: 0;
+    border-radius: var(--slider-track-radius);
+    background: var(--slider-track-color);
+  }
+
+  input[type="range"]::-moz-range-progress {
+    block-size: var(--slider-track-size);
+    border-radius: var(--slider-track-radius);
+    background: var(--slider-fill-color);
+  }
+
+  input[type="range"]::-moz-range-thumb {
+    inline-size: var(--slider-thumb-size);
+    block-size: var(--slider-thumb-size);
+    border: 2px solid #FFFFFF;
+    border-radius: var(--slider-thumb-radius);
+    background: var(--slider-thumb-color);
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+  }
+
+  input[type="range"]:focus-visible {
+    outline: 2px solid var(--slider-fill-color);
+    outline-offset: 2px;
+  }
+
+  .zoom-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .thumbs {
+    width: 100%;
+    min-height: 82px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    padding: 4px 2px;
+  }
+
+  .thumbs-empty {
+    font-size: 12px;
+    color: var(--muted);
+    padding: 0 8px;
+  }
+
+  .thumb {
+    position: relative;
+    flex: 0 0 50px;
+    height: 74px;
+    scroll-snap-align: start;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 2px solid transparent;
+    background: #14171D;
+    padding: 0;
+    min-block-size: 74px;
+    min-inline-size: 50px;
+  }
+
+  .thumb.active {
+    border-color: var(--accent);
+  }
+
+  .thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .thumb-tag {
+    position: absolute;
+    bottom: 4px;
+    right: 4px;
+    padding: 1px 5px;
+    border-radius: 6px;
+    background: rgba(24, 28, 36, 0.85);
+    color: #FFFFFF;
+    font-size: 9px;
+    font-weight: 700;
+  }
+
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    padding: 5px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-inner);
+  }
+
+  .tab-btn {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .tab-btn.active {
+    background: var(--surface);
+    color: var(--accent);
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+  }
+
+  .tab-content {
+    display: none;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .tab-content.active {
+    display: flex;
+  }
+
+  .gif-card {
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-inner);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .gif-card[hidden] {
+    display: none;
+  }
+
+  .pill-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .pill-tag.ok {
+    background: rgba(18, 183, 106, 0.12);
+    color: #067647;
+  }
+
+  .pill-tag.over {
+    background: rgba(217, 45, 32, 0.12);
+    color: var(--danger);
+  }
+
+  .cap-card {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-inner);
+    padding: 16px;
+  }
+
+  .cap-info {
+    flex: 1 1 200px;
+    min-inline-size: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .small {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .status-line {
+    font-size: 12px;
+    color: var(--muted);
+    min-height: 18px;
+  }
+
+  .export-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+
+  @media (max-width: 540px) {
+    .export-actions {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    button:active:not(:disabled) {
+      transform: none;
+    }
+    .edge-badge {
+      transform: translate(-50%, 0);
+    }
+    button, .edge-bar, .edge-badge {
+      transition-duration: 0.01ms;
+    }
+  }
 </style>
 </head>
 <body>
-<div class="layout">
-  <div class="preview-panel">
-    <div class="row" style="width:100%; justify-content:space-between;">
-      <strong>Preview 194×368</strong>
-      <button id="simBtn" onclick="toggleSim()">Simulasi Tap: OFF</button>
-    </div>
-    <div class="bezel">
-      <canvas id="cv" width="194" height="368"></canvas>
-    </div>
-    <div class="small" id="hint">Drag untuk geser foto, scroll untuk zoom</div>
-    <div class="row">
-      <button onclick="movePhoto(-1)">&larr; Geser</button>
-      <button onclick="movePhoto(1)">Geser &rarr;</button>
-      <button onclick="deletePhoto()" style="color:#f87171;">Hapus</button>
-    </div>
-    <div class="thumbs" id="thumbs"></div>
-  </div>
-
-  <div class="controls-panel">
-    <div class="row" style="justify-content:space-between;">
-      <h3 style="margin:0;">Walpmake Web</h3>
-      <input type="file" id="fileIn" accept="image/*" multiple hidden>
-      <button class="primary" onclick="document.getElementById('fileIn').click()">+ Tambah Foto</button>
-    </div>
-
-    <div class="tabs">
-      <button class="active" onclick="openTab('shape', this)">Bentuk &amp; Filter</button>
-      <button onclick="openTab('clock', this)">Widget Jam</button>
-      <button onclick="openTab('export', this)">Memori &amp; Ekspor</button>
-    </div>
-
-    <div id="tab-shape" class="tab-content active">
-      <div class="grid-2">
-        <label>Bentuk Wallpaper
-          <select id="shape" onchange="render()">
-            <option value="FULL">Full Screen</option>
-            <option value="ROUNDED">Rounded Card</option>
-            <option value="CIRCLE">Circle</option>
-            <option value="SQUIRCLE">Squircle</option>
-            <option value="ARCH">Arch (Kubah)</option>
-            <option value="POLAROID">Polaroid</option>
-          </select>
-        </label>
-        <label>Filter Foto Aktif
-          <select id="filter" onchange="updateActivePhoto()">
-            <option value="ORIGINAL">Original</option>
-            <option value="BW">Hitam Putih</option>
-            <option value="WARM">Hangat (Warm)</option>
-            <option value="COOL">Dingin (Cool)</option>
-          </select>
-        </label>
+<div class="shell">
+  <header class="card topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="6" y="2" width="12" height="20" rx="5"></rect>
+          <path d="M12 8v4l2.5 1.5"></path>
+        </svg>
       </div>
-      <div class="grid-2">
-        <label>Radius Sudut <input type="range" id="radius" min="0" max="60" value="24" oninput="render()"></label>
-        <label>Zoom Foto Aktif <input type="range" id="zoom" min="0.5" max="3" step="0.05" value="1" oninput="updateActivePhoto()"></label>
-      </div>
-      <div class="grid-2">
-        <label>Kecerahan <input type="range" id="bright" min="50" max="150" value="100" oninput="updateActivePhoto()"></label>
-        <label>Kontras <input type="range" id="contrast" min="50" max="150" value="100" oninput="updateActivePhoto()"></label>
-      </div>
-      <div class="row">
-        <label class="check"><input type="checkbox" id="showBorder" onchange="render()"> Bingkai Tipis</label>
-        <input type="color" id="borderColor" value="#ffffff" onchange="render()">
-        <label class="check"><input type="checkbox" id="showScrim" checked onchange="render()"> Gradient Scrim Jam</label>
-      </div>
-    </div>
-
-    <div id="tab-clock" class="tab-content">
-      <div class="grid-2">
-        <label>Layout Jam
-          <select id="clockLayout" onchange="render()">
-            <option value="HORIZONTAL">Horizontal (09:41)</option>
-            <option value="VERTICAL">Vertikal Tumpuk</option>
-          </select>
-        </label>
-        <label>Posisi Jam
-          <select id="clockPos" onchange="render()">
-            <option value="TOP">Atas</option>
-            <option value="CENTER">Tengah</option>
-            <option value="BOTTOM" selected>Bawah</option>
-          </select>
-        </label>
-      </div>
-      <div class="grid-2">
-        <label>Area Ketuk (Tap Zone)
-          <select id="tapZone">
-            <option value="FULL">Seluruh Layar</option>
-            <option value="CENTER">Area Tengah</option>
-            <option value="BOTTOM">Setengah Bawah</option>
-          </select>
-        </label>
-        <label>Warna Teks Jam
-          <div class="row">
-            <input type="color" id="clockColor" value="#ffffff" onchange="render()">
-            <button onclick="autoClockColor()">Auto Kontras</button>
-          </div>
-        </label>
-      </div>
-      <div class="row">
-        <label class="check"><input type="checkbox" id="wDate" checked onchange="render()"> Tanggal</label>
-        <label class="check"><input type="checkbox" id="wBatt" onchange="render()"> Baterai</label>
-        <label class="check"><input type="checkbox" id="wSteps" onchange="render()"> Langkah</label>
-        <label class="check"><input type="checkbox" id="wHr" onchange="render()"> Detak Jantung</label>
-      </div>
-    </div>
-
-    <div id="tab-export" class="tab-content">
-      <label>Nama File Tema (.hwt)
-        <input type="text" id="themeTitle" value="Band9_Custom_Album">
-      </label>
-      <label>Kualitas JPEG (<span id="qVal">78</span>%)
-        <input type="range" id="jpegQ" min="40" max="95" value="78" oninput="document.getElementById('qVal').textContent=this.value; estimateBudget()">
-      </label>
       <div>
-        <div class="row" style="justify-content:space-between; margin-bottom:4px;">
-          <span class="small">Estimasi Memori Band 9</span>
-          <span class="small" id="budgetText">0 KB / 1800 KB</span>
-        </div>
-        <div class="budget-bar"><div class="budget-fill" id="budgetFill" style="width:0%"></div></div>
+        <h1>Walpmake</h1>
+        <div class="brand-sub">Huawei Band 9 &middot; <span class="num">194&times;368</span> Wallpaper &amp; GIF Studio</div>
       </div>
-      <button class="primary" id="exportBtn" onclick="exportHwt()" disabled>Unduh File .hwt</button>
-      <div class="small" id="status"></div>
     </div>
-  </div>
+    <div class="topbar-right">
+      <div class="ring-pill">
+        <div class="progress-ring-wrapper">
+          <progress id="memRing" class="progress-ring" value="0" max="100" aria-label="Kapasitas memori paket aset" aria-valuetext="0 KB dari 790 KB"></progress>
+          <div class="progress-ring-content" aria-hidden="true">
+            <span class="ring-center-sm num" id="memRingPct">0%</span>
+          </div>
+        </div>
+        <div class="ring-meta">
+          <span class="ring-title">Memori Paket</span>
+          <span class="ring-val num" id="memHeaderText">0 / 790 KB</span>
+        </div>
+      </div>
+      <input type="file" id="fileIn" accept="image/*,.gif" multiple hidden>
+      <button type="button" class="primary" id="addMediaBtn">+ Tambah Foto / GIF</button>
+    </div>
+  </header>
+
+  <main class="main-grid">
+    <section class="card preview-panel" aria-label="Pratinjau Layar Jam">
+      <div class="panel-head">
+        <h2 class="panel-title">Pratinjau <span class="num">194&times;368</span></h2>
+        <button type="button" id="simBtn">Simulasi Tap: OFF</button>
+      </div>
+
+      <div class="bezel">
+        <div class="screen-stage" id="screenStage">
+          <canvas id="cv" width="194" height="368" aria-label="Kanvas pratinjau Huawei Band 9"></canvas>
+          <div class="edge-overlay" aria-hidden="true">
+            <div class="edge-bar top" id="edgeTop"></div>
+            <div class="edge-bar right" id="edgeRight"></div>
+            <div class="edge-bar bottom" id="edgeBottom"></div>
+            <div class="edge-bar left" id="edgeLeft"></div>
+            <div class="edge-badge" id="edgeBadge" data-hit-edges="">BATAS FOTO</div>
+          </div>
+          <button type="button" class="gif-float-btn" id="gifPlayBtn" aria-label="Putar atau jeda animasi GIF" hidden>
+            <span id="gifPlayIcon">&#x23F8;</span>
+            <span class="num" id="gifPlayCounter">1/1</span>
+          </button>
+        </div>
+      </div>
+
+      <p class="small" id="hint">Seret untuk geser, scroll atau cubit untuk zoom (min. <span class="num">100%</span>).</p>
+
+      <div class="subcard" aria-label="Kontrol Zoom dan Geser Presisi">
+        <div class="row row-between">
+          <span class="small" style="font-weight:600; color:var(--text);">Zoom &amp; Posisi Foto Aktif</span>
+          <span class="small num" id="offsetReadout">X: 0 &middot; Y: 0</span>
+        </div>
+        <div class="zoom-row">
+          <button type="button" class="icon-sq" id="zoomOutBtn" aria-label="Perkecil zoom">&minus;</button>
+          <input type="range" id="zoom" min="100" max="400" step="1" value="100" aria-label="Zoom foto aktif">
+          <button type="button" class="icon-sq" id="zoomInBtn" aria-label="Perbesar zoom">+</button>
+          <span class="field-val num" id="zoomVal">100%</span>
+          <button type="button" id="resetTransformBtn">Reset</button>
+        </div>
+        <div class="row row-between">
+          <div class="row">
+            <button type="button" class="icon-sq" id="panLeftBtn" aria-label="Geser foto ke kiri">&larr;</button>
+            <button type="button" class="icon-sq" id="panUpBtn" aria-label="Geser foto ke atas">&uarr;</button>
+            <button type="button" class="icon-sq" id="panDownBtn" aria-label="Geser foto ke bawah">&darr;</button>
+            <button type="button" class="icon-sq" id="panRightBtn" aria-label="Geser foto ke kanan">&rarr;</button>
+          </div>
+          <button type="button" id="centerBtn">Tengah</button>
+        </div>
+      </div>
+
+      <div class="thumbs" id="thumbs" role="region" aria-label="Daftar media album" tabindex="0">
+        <span class="thumbs-empty">Belum ada foto atau GIF.</span>
+      </div>
+
+      <div class="row row-between" style="width:100%;">
+        <div class="row">
+          <button type="button" id="moveLeftBtn">&larr; Urutan</button>
+          <button type="button" id="moveRightBtn">Urutan &rarr;</button>
+        </div>
+        <button type="button" class="danger" id="deleteBtn">Hapus</button>
+      </div>
+    </section>
+
+    <section class="card controls-panel" aria-label="Pengaturan Tema dan GIF">
+      <div class="tabs" role="tablist" aria-label="Panel pengaturan">
+        <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="media">Tampilan &amp; GIF</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="clock">Widget Jam</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="export">Memori &amp; Ekspor</button>
+      </div>
+
+      <div id="tab-media" class="tab-content active" role="tabpanel">
+        <div class="gif-card" id="gifPanel" hidden>
+          <div class="row row-between">
+            <div>
+              <h3 style="font-size:14px;">Ekstraktor &amp; Optimasi GIF</h3>
+              <p class="small" id="gifMetaInfo">0 frame sumber</p>
+            </div>
+            <span class="pill-tag" id="gifDecoderBadge">GIF</span>
+          </div>
+
+          <div class="grid-2">
+            <label class="field">
+              <span class="field-head">Target Frame <span class="field-val num" id="gifFramesVal">8 frame</span></span>
+              <input type="range" id="gifFrames" min="4" max="16" step="1" value="8">
+            </label>
+            <label class="field">
+              <span class="field-head">Kecepatan Animasi <span class="field-val num" id="gifFpsVal">6 FPS</span></span>
+              <input type="range" id="gifFps" min="2" max="12" step="1" value="6">
+            </label>
+          </div>
+
+          <label class="field">
+            <span class="field-head">Kualitas JPEG Preview <span class="field-val num" id="gifJpegQVal">76%</span></span>
+            <input type="range" id="gifJpegQ" min="40" max="90" step="1" value="76">
+          </label>
+
+          <div class="row row-between">
+            <button type="button" class="primary" id="autoOptBtnGif">Optimasi Otomatis (&lt; 790 KB)</button>
+            <span class="small num" id="gifOptStatus"></span>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <label class="field">Bentuk Wallpaper
+            <select id="shape">
+              <option value="FULL">Full Screen</option>
+              <option value="ROUNDED">Rounded Card</option>
+              <option value="CIRCLE">Circle</option>
+              <option value="SQUIRCLE">Squircle</option>
+              <option value="ARCH">Arch (Kubah)</option>
+              <option value="POLAROID">Polaroid</option>
+            </select>
+          </label>
+          <label class="field">Filter Item Aktif
+            <select id="filter">
+              <option value="ORIGINAL">Original</option>
+              <option value="BW">Hitam Putih</option>
+              <option value="WARM">Hangat (Warm)</option>
+              <option value="COOL">Dingin (Cool)</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="field">
+          <span class="field-head">Radius Sudut <span class="field-val num" id="radiusVal">24 px</span></span>
+          <input type="range" id="radius" min="0" max="60" step="1" value="24">
+        </label>
+
+        <div class="grid-2">
+          <label class="field">
+            <span class="field-head">Kecerahan <span class="field-val num" id="brightVal">100%</span></span>
+            <input type="range" id="bright" min="50" max="150" step="1" value="100">
+          </label>
+          <label class="field">
+            <span class="field-head">Kontras <span class="field-val num" id="contrastVal">100%</span></span>
+            <input type="range" id="contrast" min="50" max="150" step="1" value="100">
+          </label>
+        </div>
+
+        <div class="row">
+          <label class="check"><input type="checkbox" id="showBorder"> Bingkai Tipis</label>
+          <input type="color" id="borderColor" value="#ffffff" aria-label="Warna bingkai">
+          <label class="check"><input type="checkbox" id="showScrim" checked> Gradient Scrim Jam</label>
+        </div>
+      </div>
+
+      <div id="tab-clock" class="tab-content" role="tabpanel">
+        <div class="grid-2">
+          <label class="field">Layout Jam
+            <select id="clockLayout">
+              <option value="HORIZONTAL">Horizontal (09:41)</option>
+              <option value="VERTICAL">Vertikal Tumpuk</option>
+            </select>
+          </label>
+          <label class="field">Posisi Jam
+            <select id="clockPos">
+              <option value="TOP">Atas</option>
+              <option value="CENTER">Tengah</option>
+              <option value="BOTTOM" selected>Bawah</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="field">Warna Teks Jam
+          <span class="row">
+            <input type="color" id="clockColor" value="#ffffff" aria-label="Warna teks jam">
+            <button type="button" id="autoContrastBtn">Auto Kontras</button>
+          </span>
+        </label>
+
+        <div class="row">
+          <label class="check"><input type="checkbox" id="wDate" checked> Tanggal</label>
+          <label class="check"><input type="checkbox" id="wBatt"> Baterai</label>
+          <label class="check"><input type="checkbox" id="wSteps"> Langkah</label>
+          <label class="check"><input type="checkbox" id="wHr"> Detak Jantung</label>
+        </div>
+      </div>
+
+      <div id="tab-export" class="tab-content" role="tabpanel">
+        <div class="cap-card">
+          <div class="progress-ring-wrapper">
+            <progress id="memRingBig" class="progress-ring ring-lg" value="0" max="100" aria-label="Kapasitas memori Band 9" aria-valuetext="0 KB dari 790 KB"></progress>
+            <div class="progress-ring-content" aria-hidden="true">
+              <span class="ring-center-lg num" id="memBigMb">0</span>
+              <span class="ring-center-sub">KB</span>
+            </div>
+          </div>
+          <div class="cap-info">
+            <div class="row row-between">
+              <strong style="font-size:14px;">Kapasitas Theme Studio (&lt; <span class="num">790 KB</span>)</strong>
+              <span class="pill-tag ok" id="budgetBadge">Siap</span>
+            </div>
+            <p class="small num" id="budgetDetail">0 foto statis &middot; 0 frame GIF &middot; BMP 16-bit 0 KB / 790 KB</p>
+            <div class="row">
+              <button type="button" id="autoOptBtn">Optimasi Otomatis (&lt; 790 KB)</button>
+            </div>
+          </div>
+        </div>
+
+        <label class="field">Nama Arsip Ekspor (.zip)
+          <input type="text" id="themeTitle" value="Band9_Assets_194x368">
+        </label>
+
+        <label class="field">
+          <span class="field-head">Kualitas JPEG (Preview &amp; Satuan) <span class="field-val num" id="qVal">76%</span></span>
+          <input type="range" id="jpegQ" min="40" max="90" step="1" value="76">
+        </label>
+
+        <div class="export-actions">
+          <button type="button" class="primary" id="exportZipBtn" disabled>Export ZIP Theme Studio (BMP 16-bit)</button>
+          <button type="button" id="exportSingleBtn" disabled>Simpan Foto Aktif (.jpg)</button>
+        </div>
+        <p class="small">Arsip ZIP STORED berisi <code>bg_01.bmp</code> dst. (<span class="num">194&times;368</span>, BMP 16-bit R5G6B5) serta <code>preview/res.bmp</code>, <code>cover.jpg</code>, dan <code>icon.jpg</code> siap langsung masuk Huawei Theme Studio.</p>
+        <div class="status-line num" id="status" aria-live="polite"></div>
+      </div>
+    </section>
+  </main>
 </div>
 
 <script>
-const W = 194, H = 368;
-const cv = document.getElementById('cv');
-const ctx = cv.getContext('2d');
-let photos = [], activeIdx = 0, simMode = false, dragging = false, lastX = 0, lastY = 0;
+(() => {
+  'use strict';
 
-document.getElementById('fileIn').addEventListener('change', async (e) => {
-  for (const file of e.target.files) {
-    const img = await loadImage(URL.createObjectURL(file));
-    photos.push({ img, url: img.src, scale: 1, ox: 0, oy: 0, filter: 'ORIGINAL', bright: 100, contrast: 100 });
+  const W = 194;
+  const H = 368;
+  const PREVIEW_RES_W = 126;
+  const PREVIEW_RES_H = 238;
+  const PREVIEW_COVER_W = 506;
+  const PREVIEW_COVER_H = 960;
+  const PREVIEW_ICON_W = 206;
+  const PREVIEW_ICON_H = 390;
+  const MAX_PREVIEW_JPEG_BYTES = 200 * 1024;
+  const BMP_HEADER_SIZE = 70;
+  const BMP_BG_BYTES = BMP_HEADER_SIZE + (((W * 2 + 3) & ~3) * H); // 142,854 B (~140 KB)
+  const BMP_RES_BYTES = BMP_HEADER_SIZE + (((PREVIEW_RES_W * 2 + 3) & ~3) * PREVIEW_RES_H); // 60,046 B (~59 KB)
+  const MIN_ZOOM = 1;
+  const MAX_ZOOM = 4;
+  const BUDGET_LIMIT_BYTES = 790 * 1024; // 808,960 B (790 KB Band 9 Theme Studio)
+  const MAX_DECODE_EDGE = 640;
+  const MAX_STORED_GIF_FRAMES = 48;
+  const EDGE_EPS = 0.05;
+
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+
+  const items = [];
+  let activeIdx = 0;
+  let simMode = false;
+  let stageSkipped = false;
+  let lastBytesExact = null;
+  let edgeHideTimer = 0;
+  let rafId = 0;
+  let lastTick = 0;
+
+  const activePointers = new Map();
+  let pinchStartDist = 0;
+  let pinchStartZoom = 1;
+  let pinchPrevMid = null;
+
+  const $ = (id) => document.getElementById(id);
+
+  function syncSlider(el) {
+    if (!el) return;
+    el.style.setProperty('--attr-min', el.min || '0');
+    el.style.setProperty('--attr-max', el.max || '100');
+    el.style.setProperty('--control-value', el.value);
+    el.setAttribute('aria-valuetext', el.value);
   }
-  if (photos.length && activeIdx >= photos.length) activeIdx = 0;
-  syncControls(); renderThumbs(); render(); estimateBudget();
-  document.getElementById('exportBtn').disabled = photos.length === 0;
-});
 
-function loadImage(src) {
-  return new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.src = src; });
-}
+  function syncAllSliders() {
+    document.querySelectorAll('input[type="range"]').forEach(syncSlider);
+  }
 
-function openTab(name, btn) {
-  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
-  document.querySelectorAll('.tabs button').forEach(el => el.classList.remove('active'));
-  document.getElementById('tab-' + name).classList.add('active');
-  btn.classList.add('active');
-}
+  function drawRoundRect(c, x, y, w, h, r) {
+    if (typeof c.roundRect === 'function') {
+      c.roundRect(x, y, w, h, r);
+      return;
+    }
+    const rad = Math.min(r, w / 2, h / 2);
+    c.moveTo(x + rad, y);
+    c.arcTo(x + w, y, x + w, y + h, rad);
+    c.arcTo(x + w, y + h, x, y + h, rad);
+    c.arcTo(x, y + h, x, y, rad);
+    c.arcTo(x, y, x + w, y, rad);
+    c.closePath();
+  }
 
-function toggleSim() {
-  simMode = !simMode;
-  document.getElementById('simBtn').textContent = 'Simulasi Tap: ' + (simMode ? 'ON' : 'OFF');
-  document.getElementById('hint').textContent = simMode ? 'Ketuk layar preview untuk ganti foto' : 'Drag untuk geser foto, scroll untuk zoom';
-}
+  function getShapeGeometry() {
+    const s = $('shape').value;
+    const r = Math.min(80, Math.max(0, parseInt($('radius').value, 10) || 0));
+    if (s === 'ROUNDED') {
+      const b = { x: 10, y: 10, w: W - 20, h: H - 20 };
+      const trace = (c) => { c.beginPath(); drawRoundRect(c, b.x, b.y, b.w, b.h, r); };
+      return { bounds: b, traceShape: trace, traceBorder: trace, isPolaroid: false };
+    }
+    if (s === 'CIRCLE') {
+      const b = { x: 10, y: 97, w: 174, h: 174 };
+      const trace = (c) => { c.beginPath(); c.arc(97, 184, 87, 0, Math.PI * 2); };
+      return { bounds: b, traceShape: trace, traceBorder: trace, isPolaroid: false };
+    }
+    if (s === 'SQUIRCLE') {
+      const b = { x: 10, y: 24, w: 174, h: 320 };
+      const trace = (c) => {
+        c.beginPath();
+        const cx = b.x + b.w / 2, cy = b.y + b.h / 2, rx = b.w / 2, ry = b.h / 2, p = 2 / 4.2;
+        for (let i = 0; i < 72; i++) {
+          const t = (Math.PI * 2 * i) / 72, ct = Math.cos(t), st = Math.sin(t);
+          const x = cx + rx * Math.sign(ct) * Math.pow(Math.abs(ct), p);
+          const y = cy + ry * Math.sign(st) * Math.pow(Math.abs(st), p);
+          if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+        }
+        c.closePath();
+      };
+      return { bounds: b, traceShape: trace, traceBorder: trace, isPolaroid: false };
+    }
+    if (s === 'ARCH') {
+      const b = { x: 10, y: 16, w: 174, h: 336 };
+      const trace = (c) => {
+        c.beginPath();
+        c.moveTo(b.x, b.y + b.h);
+        c.lineTo(b.x, b.y + b.w / 2);
+        c.arc(b.x + b.w / 2, b.y + b.w / 2, b.w / 2, Math.PI, 0);
+        c.lineTo(b.x + b.w, b.y + b.h);
+        c.closePath();
+      };
+      return { bounds: b, traceShape: trace, traceBorder: trace, isPolaroid: false };
+    }
+    if (s === 'POLAROID') {
+      const b = { x: 14, y: 26, w: 166, h: 254 };
+      return {
+        bounds: b,
+        traceShape: (c) => { c.beginPath(); c.rect(b.x, b.y, b.w, b.h); },
+        traceBorder: (c) => { c.beginPath(); drawRoundRect(c, 6, 18, 182, 312, 6); },
+        isPolaroid: true
+      };
+    }
+    const b = { x: 0, y: 0, w: W, h: H };
+    const trace = (c) => { c.beginPath(); c.rect(0, 0, W, H); };
+    return { bounds: b, traceShape: trace, traceBorder: trace, isPolaroid: false };
+  }
 
-cv.addEventListener('pointerdown', (e) => {
-  if (!photos.length) return;
-  if (simMode) { activeIdx = (activeIdx + 1) % photos.length; syncControls(); renderThumbs(); render(); return; }
-  dragging = true; lastX = e.clientX; lastY = e.clientY; cv.setPointerCapture(e.pointerId);
-});
-cv.addEventListener('pointermove', (e) => {
-  if (!dragging || !photos.length) return;
-  photos[activeIdx].ox += (e.clientX - lastX);
-  photos[activeIdx].oy += (e.clientY - lastY);
-  lastX = e.clientX; lastY = e.clientY;
-  render();
-});
-cv.addEventListener('pointerup', () => dragging = false);
-cv.addEventListener('wheel', (e) => {
-  if (!photos.length || simMode) return;
-  e.preventDefault();
-  const p = photos[activeIdx];
-  p.scale = Math.min(3, Math.max(0.5, p.scale - e.deltaY * 0.001));
-  document.getElementById('zoom').value = p.scale.toFixed(2);
-  render();
-}, { passive: false });
+  function getCoverMetrics(item, bounds) {
+    const zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, item.zoom));
+    const baseScale = Math.max(bounds.w / item.width, bounds.h / item.height);
+    const dw = item.width * baseScale * zoom;
+    const dh = item.height * baseScale * zoom;
+    return {
+      zoom,
+      dw,
+      dh,
+      maxOffsetX: Math.max(0, (dw - bounds.w) / 2),
+      maxOffsetY: Math.max(0, (dh - bounds.h) / 2)
+    };
+  }
 
-function syncControls() {
-  if (!photos.length) return;
-  const p = photos[activeIdx];
-  document.getElementById('filter').value = p.filter;
-  document.getElementById('zoom').value = p.scale;
-  document.getElementById('bright').value = p.bright;
-  document.getElementById('contrast').value = p.contrast;
-}
+  function showEdgeFeedback(hits) {
+    const activeEdges = [];
+    const map = { left: 'edgeLeft', right: 'edgeRight', top: 'edgeTop', bottom: 'edgeBottom' };
+    for (const side of ['top', 'right', 'bottom', 'left']) {
+      const hit = Boolean(hits[side]);
+      $(map[side]).classList.toggle('hit', hit);
+      if (hit) activeEdges.push(side);
+    }
+    const badge = $('edgeBadge');
+    if (!activeEdges.length) return;
+    badge.dataset.hitEdges = activeEdges.join(',');
+    badge.classList.add('visible');
+    clearTimeout(edgeHideTimer);
+    edgeHideTimer = setTimeout(() => {
+      badge.classList.remove('visible');
+      for (const side of Object.values(map)) $(side).classList.remove('hit');
+    }, 750);
+  }
 
-function updateActivePhoto() {
-  if (!photos.length) return;
-  const p = photos[activeIdx];
-  p.filter = document.getElementById('filter').value;
-  p.scale = parseFloat(document.getElementById('zoom').value);
-  p.bright = parseInt(document.getElementById('bright').value);
-  p.contrast = parseInt(document.getElementById('contrast').value);
-  render();
-}
+  function clampItemTransform(item, rawX = item.offsetX, rawY = item.offsetY, opts = {}) {
+    if (!item) return { left: false, right: false, top: false, bottom: false };
+    item.zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, item.zoom));
+    const { bounds } = getShapeGeometry();
+    const m = getCoverMetrics(item, bounds);
+    const clampedX = Math.max(-m.maxOffsetX, Math.min(m.maxOffsetX, rawX));
+    const clampedY = Math.max(-m.maxOffsetY, Math.min(m.maxOffsetY, rawY));
+    const hits = {
+      left: rawX > m.maxOffsetX + EDGE_EPS,
+      right: rawX < -m.maxOffsetX - EDGE_EPS,
+      top: rawY > m.maxOffsetY + EDGE_EPS,
+      bottom: rawY < -m.maxOffsetY - EDGE_EPS
+    };
+    item.offsetX = Math.round(clampedX * 100) / 100;
+    item.offsetY = Math.round(clampedY * 100) / 100;
+    if (opts.notifyEdge && (hits.left || hits.right || hits.top || hits.bottom)) {
+      showEdgeFeedback(hits);
+    }
+    return hits;
+  }
 
-function movePhoto(dir) {
-  const n = activeIdx + dir;
-  if (n < 0 || n >= photos.length) return;
-  [photos[activeIdx], photos[n]] = [photos[n], photos[activeIdx]];
-  activeIdx = n; renderThumbs(); render();
-}
+  function getSampledGifFrames(item) {
+    const raw = item.rawFrames;
+    const count = Math.min(Math.max(1, item.targetFrames), raw.length);
+    if (count === 1) return [raw[0]];
+    const out = [];
+    for (let i = 0; i < count; i++) {
+      const srcIdx = Math.round((i * (raw.length - 1)) / (count - 1));
+      out.push(raw[srcIdx]);
+    }
+    return out;
+  }
 
-function deletePhoto() {
-  if (!photos.length) return;
-  photos.splice(activeIdx, 1);
-  activeIdx = Math.max(0, activeIdx - 1);
-  renderThumbs(); syncControls(); render(); estimateBudget();
-  document.getElementById('exportBtn').disabled = photos.length === 0;
-}
+  function getCurrentSource(item) {
+    if (!item) return null;
+    if (item.type === 'static') return item.source;
+    const sampled = getSampledGifFrames(item);
+    const idx = item.playIndex % sampled.length;
+    return sampled[idx];
+  }
 
-function renderThumbs() {
-  const wrap = document.getElementById('thumbs');
-  wrap.innerHTML = '';
-  photos.forEach((p, i) => {
-    const d = document.createElement('div');
-    d.className = 'thumb' + (i === activeIdx ? ' active' : '');
-    d.innerHTML = `<img src="${p.url}">`;
-    d.onclick = () => { activeIdx = i; syncControls(); renderThumbs(); render(); };
-    wrap.appendChild(d);
-  });
-}
+  function drawItemFrameToContext(c, item, source, includeWidgets) {
+    c.fillStyle = '#000000';
+    c.fillRect(0, 0, W, H);
+    const geom = getShapeGeometry();
+    const { bounds } = geom;
 
-function buildShapePath(c) {
-  const s = document.getElementById('shape').value;
-  const r = parseInt(document.getElementById('radius').value);
-  c.beginPath();
-  if (s === 'FULL') { c.rect(0, 0, W, H); }
-  else if (s === 'ROUNDED') { c.roundRect(10, 14, W - 20, H - 28, r); }
-  else if (s === 'CIRCLE') { c.arc(W / 2, H / 2 - 20, 82, 0, Math.PI * 2); }
-  else if (s === 'SQUIRCLE') { c.roundRect(14, 54, W - 28, 220, 46); }
-  else if (s === 'ARCH') {
-    c.moveTo(14, 270); c.lineTo(14, 110); c.arc(W / 2, 110, W / 2 - 14, Math.PI, 0);
-    c.lineTo(W - 14, 270); c.closePath();
-  } else if (s === 'POLAROID') { c.roundRect(14, 26, W - 28, 220, 12); }
-}
+    if (geom.isPolaroid) {
+      c.save();
+      geom.traceBorder(c);
+      c.fillStyle = '#F2F2F2';
+      c.fill();
+      c.restore();
+    }
 
-function drawPhotoToContext(c, p, includeWidgets) {
-  c.fillStyle = '#000000';
-  c.fillRect(0, 0, W, H);
-  if (p) {
+    if (item && source) {
+      clampItemTransform(item);
+      const m = getCoverMetrics(item, bounds);
+      const dx = bounds.x + (bounds.w - m.dw) / 2 + item.offsetX;
+      const dy = bounds.y + (bounds.h - m.dh) / 2 + item.offsetY;
+
+      c.save();
+      geom.traceShape(c);
+      c.clip();
+      let f = `brightness(${item.bright}%) contrast(${item.contrast}%)`;
+      if (item.filter === 'BW') f += ' grayscale(100%)';
+      else if (item.filter === 'WARM') f += ' sepia(35%) saturate(130%)';
+      else if (item.filter === 'COOL') f += ' hue-rotate(180deg) saturate(85%)';
+      c.filter = f;
+      c.drawImage(source, dx, dy, m.dw, m.dh);
+      c.restore();
+
+      if ($('showBorder').checked) {
+        c.save();
+        geom.traceBorder(c);
+        c.strokeStyle = $('borderColor').value;
+        c.lineWidth = 3;
+        c.stroke();
+        c.restore();
+      }
+    }
+
+    if ($('showScrim').checked) {
+      const pos = $('clockPos').value;
+      const y0 = pos === 'TOP' ? 0 : pos === 'CENTER' ? 110 : 230;
+      const g = c.createLinearGradient(0, y0, 0, y0 + 138);
+      g.addColorStop(0, 'rgba(0,0,0,0)');
+      g.addColorStop(0.5, 'rgba(0,0,0,0.52)');
+      g.addColorStop(1, 'rgba(0,0,0,0.78)');
+      c.fillStyle = g;
+      c.fillRect(0, y0, W, 138);
+    }
+
+    if (includeWidgets) {
+      const pos = $('clockPos').value;
+      const y = pos === 'TOP' ? 58 : pos === 'CENTER' ? 190 : 318;
+      c.fillStyle = $('clockColor').value;
+      c.textAlign = 'center';
+      if ($('clockLayout').value === 'HORIZONTAL') {
+        c.font = '700 38px "Plus Jakarta Sans", system-ui, sans-serif';
+        c.fillText('09:41', W / 2, y);
+      } else {
+        c.font = '700 34px "Plus Jakarta Sans", system-ui, sans-serif';
+        c.fillText('09', W / 2, y - 18);
+        c.fillText('41', W / 2, y + 16);
+      }
+      c.font = '500 12px "Plus Jakarta Sans", system-ui, sans-serif';
+      const meta = [];
+      if ($('wDate').checked) meta.push('Jum, 04 Des');
+      if ($('wBatt').checked) meta.push('88%');
+      if (meta.length) c.fillText(meta.join(' • '), W / 2, y + 28);
+      const health = [];
+      if ($('wSteps').checked) health.push('8420 stp');
+      if ($('wHr').checked) health.push('72 bpm');
+      if (health.length) c.fillText(health.join('  '), W / 2, y + 44);
+    }
+  }
+
+  function render() {
+    const item = items[activeIdx] || null;
+    const source = getCurrentSource(item);
+    drawItemFrameToContext(ctx, item, source, true);
+    updateGifOverlay(item);
+  }
+
+  function updateGifOverlay(item) {
+    const btn = $('gifPlayBtn');
+    if (!item || item.type !== 'gif') {
+      btn.hidden = true;
+      return;
+    }
+    btn.hidden = false;
+    const sampled = getSampledGifFrames(item);
+    const framePos = (item.playIndex % sampled.length) + 1;
+    $('gifPlayIcon').textContent = item.playing ? '\u23F8' : '\u25B6';
+    $('gifPlayCounter').textContent = `${framePos}/${sampled.length}`;
+  }
+
+  function tickPlayback(now) {
+    const item = items[activeIdx];
+    if (document.hidden || stageSkipped || !item || item.type !== 'gif' || !item.playing) {
+      rafId = 0;
+      return;
+    }
+    const interval = 1000 / Math.max(2, Math.min(12, item.fps));
+    if (now - lastTick >= interval) {
+      lastTick = now;
+      const sampled = getSampledGifFrames(item);
+      item.playIndex = (item.playIndex + 1) % sampled.length;
+      render();
+    }
+    rafId = requestAnimationFrame(tickPlayback);
+  }
+
+  function ensurePlaybackLoop() {
+    const item = items[activeIdx];
+    if (!document.hidden && !stageSkipped && item && item.type === 'gif' && item.playing) {
+      if (!rafId) {
+        lastTick = performance.now();
+        rafId = requestAnimationFrame(tickPlayback);
+      }
+    } else if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  }
+
+  function syncTransformReadout(item) {
+    if (!item) return;
+    const pct = Math.round(item.zoom * 100);
+    $('zoom').value = String(pct);
+    $('zoomVal').textContent = `${pct}%`;
+    $('offsetReadout').textContent = `X: ${Math.round(item.offsetX)} · Y: ${Math.round(item.offsetY)}`;
+    syncSlider($('zoom'));
+  }
+
+  function syncControls() {
+    const item = items[activeIdx];
+    const hasItem = Boolean(item);
+    $('exportZipBtn').disabled = items.length === 0;
+    $('exportSingleBtn').disabled = !hasItem;
+    $('deleteBtn').disabled = !hasItem;
+    $('moveLeftBtn').disabled = !hasItem || activeIdx === 0;
+    $('moveRightBtn').disabled = !hasItem || activeIdx === items.length - 1;
+
+    if (!item) {
+      $('zoom').value = '100';
+      $('zoomVal').textContent = '100%';
+      $('offsetReadout').textContent = 'X: 0 · Y: 0';
+      $('gifPanel').hidden = true;
+      syncAllSliders();
+      ensurePlaybackLoop();
+      return;
+    }
+
+    clampItemTransform(item);
+    syncTransformReadout(item);
+    $('filter').value = item.filter;
+    $('bright').value = String(item.bright);
+    $('brightVal').textContent = `${item.bright}%`;
+    $('contrast').value = String(item.contrast);
+    $('contrastVal').textContent = `${item.contrast}%`;
+
+    const isGif = item.type === 'gif';
+    $('gifPanel').hidden = !isGif;
+    if (isGif) {
+      const sampled = getSampledGifFrames(item);
+      $('gifMetaInfo').textContent = `${item.sourceFrameCount} frame sumber · ${sampled.length} frame aktif (${item.width}×${item.height})`;
+      $('gifDecoderBadge').textContent = item.decoderUsed;
+      $('gifFrames').value = String(item.targetFrames);
+      $('gifFramesVal').textContent = `${sampled.length} frame`;
+      $('gifFps').value = String(item.fps);
+      $('gifFpsVal').textContent = `${item.fps} FPS`;
+    }
+
+    syncAllSliders();
+    ensurePlaybackLoop();
+  }
+
+  function renderThumbs() {
+    const wrap = $('thumbs');
+    wrap.innerHTML = '';
+    if (!items.length) {
+      const empty = document.createElement('span');
+      empty.className = 'thumbs-empty';
+      empty.textContent = 'Belum ada foto atau GIF.';
+      wrap.appendChild(empty);
+      return;
+    }
+    items.forEach((item, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'thumb' + (i === activeIdx ? ' active' : '');
+      btn.setAttribute('aria-label', `Pilih ${item.type === 'gif' ? 'GIF' : 'foto'} ${i + 1}`);
+      const img = document.createElement('img');
+      img.src = item.thumbUrl;
+      img.alt = item.name;
+      btn.appendChild(img);
+      if (item.type === 'gif') {
+        const tag = document.createElement('span');
+        tag.className = 'thumb-tag';
+        tag.textContent = 'GIF';
+        btn.appendChild(tag);
+      }
+      btn.addEventListener('click', () => {
+        activeIdx = i;
+        syncControls();
+        renderThumbs();
+        render();
+      });
+      wrap.appendChild(btn);
+    });
+  }
+
+  function countExportAssets() {
+    let staticCount = 0;
+    let gifFrames = 0;
+    for (const item of items) {
+      if (item.type === 'static') staticCount += 1;
+      else gifFrames += getSampledGifFrames(item).length;
+    }
+    return { staticCount, gifFrames, totalFrames: staticCount + gifFrames };
+  }
+
+  function estimateBytes() {
+    if (!items.length) return 0;
+    const { totalFrames } = countExportAssets();
+    return totalFrames * BMP_BG_BYTES + BMP_RES_BYTES;
+  }
+
+  function updateRingElement(el, pct, state, text) {
+    el.setAttribute('value', String(pct));
+    el.style.setProperty('--value', String(pct));
+    el.setAttribute('aria-valuetext', text);
+    el.dataset.state = state;
+  }
+
+  function updateBudgetUI(bytesOverride = null) {
+    const bytes = bytesOverride !== null ? bytesOverride : estimateBytes();
+    lastBytesExact = bytes;
+    const kb = Math.round(bytes / 1024);
+    const limitKb = Math.round(BUDGET_LIMIT_BYTES / 1024);
+    const pct = items.length ? Math.min(100, Math.round((bytes / BUDGET_LIMIT_BYTES) * 100)) : 0;
+    const state = bytes > BUDGET_LIMIT_BYTES ? 'over' : bytes > BUDGET_LIMIT_BYTES * 0.85 ? 'warn' : 'ok';
+    const labelText = `${kb} KB dari ${limitKb} KB`;
+
+    updateRingElement($('memRing'), pct, state, labelText);
+    updateRingElement($('memRingBig'), pct, state, labelText);
+    $('memRingPct').textContent = `${pct}%`;
+    $('memHeaderText').textContent = `${kb} / ${limitKb} KB`;
+    $('memBigMb').textContent = String(kb);
+
+    const { staticCount, gifFrames } = countExportAssets();
+    $('budgetDetail').textContent = items.length
+      ? `${staticCount} foto statis · ${gifFrames} frame GIF · BMP 16-bit ${kb} KB / ${limitKb} KB (~140 KB/foto + 59 KB res.bmp)`
+      : `0 foto statis · 0 frame GIF · BMP 16-bit 0 KB / ${limitKb} KB`;
+
+    const badge = $('budgetBadge');
+    badge.className = 'pill-tag ' + (state === 'over' ? 'over' : state === 'ok' ? 'ok' : '');
+    badge.textContent = !items.length ? 'Kosong' : state === 'over' ? `Melebihi ${limitKb} KB` : state === 'warn' ? 'Mendekati Batas' : 'Aman';
+  }
+
+  function invalidateEstimate() {
+    updateBudgetUI();
+  }
+
+  function setJpegQuality(val) {
+    const q = Math.min(90, Math.max(40, Math.round(val)));
+    $('jpegQ').value = String(q);
+    $('gifJpegQ').value = String(q);
+    $('qVal').textContent = `${q}%`;
+    $('gifJpegQVal').textContent = `${q}%`;
+    syncSlider($('jpegQ'));
+    syncSlider($('gifJpegQ'));
+  }
+
+  // GIF87a / GIF89a Pure JS Binary + LZW Fallback Decoder
+  function decodeLzw(minCodeSize, data) {
+    if (minCodeSize < 2 || minCodeSize > 11) {
+      throw new Error('LZW minCodeSize tidak valid');
+    }
+    const clearCode = 1 << minCodeSize;
+    const eoiCode = clearCode + 1;
+    let codeSize = minCodeSize + 1;
+    let codeMask = (1 << codeSize) - 1;
+    let nextCode = eoiCode + 1;
+
+    const prefix = new Int32Array(4096);
+    const suffix = new Uint8Array(4096);
+    const stack = new Uint8Array(4096);
+    for (let i = 0; i < clearCode; i++) suffix[i] = i;
+
+    const out = [];
+    let bitPos = 0;
+    const totalBits = data.length * 8;
+    let prevCode = -1;
+    let firstChar = 0;
+
+    function readCode() {
+      if (bitPos + codeSize > totalBits) return eoiCode;
+      const bytePos = bitPos >> 3;
+      const bitOff = bitPos & 7;
+      const raw = (data[bytePos] | ((data[bytePos + 1] || 0) << 8) | ((data[bytePos + 2] || 0) << 16)) >> bitOff;
+      bitPos += codeSize;
+      return raw & codeMask;
+    }
+
+    while (true) {
+      const code = readCode();
+      if (code === eoiCode) break;
+      if (code === clearCode) {
+        codeSize = minCodeSize + 1;
+        codeMask = (1 << codeSize) - 1;
+        nextCode = eoiCode + 1;
+        prevCode = -1;
+        continue;
+      }
+      let cur = code;
+      let top = 0;
+      if (prevCode === -1) {
+        out.push(suffix[cur]);
+        prevCode = cur;
+        firstChar = suffix[cur];
+        continue;
+      }
+      if (cur >= nextCode) {
+        stack[top++] = firstChar;
+        cur = prevCode;
+      }
+      while (cur >= clearCode && top < 4096) {
+        stack[top++] = suffix[cur];
+        cur = prefix[cur];
+      }
+      firstChar = suffix[cur];
+      stack[top++] = firstChar;
+      for (let i = top - 1; i >= 0; i--) out.push(stack[i]);
+
+      if (nextCode < 4096) {
+        prefix[nextCode] = prevCode;
+        suffix[nextCode] = firstChar;
+        nextCode++;
+        if (nextCode === (1 << codeSize) && codeSize < 12) {
+          codeSize++;
+          codeMask = (1 << codeSize) - 1;
+        }
+      }
+      prevCode = code;
+    }
+    return new Uint8Array(out);
+  }
+
+  function decodeGifBinary(bytes) {
+    if (bytes.length < 13) throw new Error('Header GIF tidak valid');
+    const sig = String.fromCharCode(...bytes.slice(0, 6));
+    if (sig !== 'GIF87a' && sig !== 'GIF89a') throw new Error('Bukan file GIF87a/GIF89a');
+
+    let p = 6;
+    const width = bytes[p] | (bytes[p + 1] << 8);
+    const height = bytes[p + 2] | (bytes[p + 3] << 8);
+    const packed = bytes[p + 4];
+    p += 7;
+
+    let gct = null;
+    if (packed & 0x80) {
+      const gctSize = 3 * (1 << ((packed & 7) + 1));
+      gct = bytes.subarray(p, p + gctSize);
+      p += gctSize;
+    }
+
+    const skipSubBlocks = () => {
+      while (p < bytes.length) {
+        const len = bytes[p++];
+        if (!len) break;
+        p += len;
+      }
+    };
+
+    const readSubBlocks = () => {
+      const chunks = [];
+      let total = 0;
+      while (p < bytes.length) {
+        const len = bytes[p++];
+        if (!len) break;
+        const chunk = bytes.subarray(p, p + len);
+        chunks.push(chunk);
+        total += chunk.length;
+        p += len;
+      }
+      const joined = new Uint8Array(total);
+      let off = 0;
+      for (const ch of chunks) {
+        joined.set(ch, off);
+        off += ch.length;
+      }
+      return joined;
+    };
+
+    const scale = Math.min(1, MAX_DECODE_EDGE / Math.max(width, height));
+    const outW = Math.max(1, Math.round(width * scale));
+    const outH = Math.max(1, Math.round(height * scale));
+    const fullCanvas = new Uint8ClampedArray(width * height * 4);
+    const workCanvas = document.createElement('canvas');
+    workCanvas.width = width;
+    workCanvas.height = height;
+    const workCtx = workCanvas.getContext('2d');
+    const imgData = workCtx.createImageData(width, height);
+
+    let gce = { disposal: 0, delayMs: 100, transIndex: -1 };
+    const frames = [];
+
+    while (p < bytes.length) {
+      const sep = bytes[p++];
+      if (sep === 0x3B) break;
+      if (sep === 0x21) {
+        const label = bytes[p++];
+        if (label === 0xF9) {
+          const blkSize = bytes[p++];
+          const flags = bytes[p];
+          const delay = bytes[p + 1] | (bytes[p + 2] << 8);
+          const trans = bytes[p + 3];
+          gce = {
+            disposal: (flags >> 2) & 7,
+            delayMs: Math.max(20, (delay || 10) * 10),
+            transIndex: (flags & 1) ? trans : -1
+          };
+          p += blkSize;
+          if (bytes[p] === 0) p++;
+          else skipSubBlocks();
+        } else {
+          skipSubBlocks();
+        }
+        continue;
+      }
+      if (sep !== 0x2C) continue;
+
+      const fx = bytes[p] | (bytes[p + 1] << 8);
+      const fy = bytes[p + 2] | (bytes[p + 3] << 8);
+      const fw = bytes[p + 4] | (bytes[p + 5] << 8);
+      const fh = bytes[p + 6] | (bytes[p + 7] << 8);
+      const ip = bytes[p + 8];
+      p += 9;
+
+      let lct = gct;
+      if (ip & 0x80) {
+        const lctSize = 3 * (1 << ((ip & 7) + 1));
+        lct = bytes.subarray(p, p + lctSize);
+        p += lctSize;
+      }
+
+      const minCodeSize = bytes[p++];
+      const compressed = readSubBlocks();
+      const indices = decodeLzw(minCodeSize, compressed);
+      const prevSnapshot = gce.disposal === 3 ? new Uint8ClampedArray(fullCanvas) : null;
+
+      const interlaced = Boolean(ip & 0x40);
+      const passStart = [0, 4, 2, 1];
+      const passStep = [8, 8, 4, 2];
+      let idx = 0;
+
+      const drawRow = (ry) => {
+        const dy = fy + ry;
+        if (dy < 0 || dy >= height) { idx += fw; return; }
+        for (let rx = 0; rx < fw; rx++) {
+          const colorIdx = indices[idx++];
+          if (colorIdx === gce.transIndex || colorIdx === undefined || !lct) continue;
+          const dx = fx + rx;
+          if (dx < 0 || dx >= width) continue;
+          const ci = colorIdx * 3;
+          const pi = (dy * width + dx) * 4;
+          fullCanvas[pi] = lct[ci];
+          fullCanvas[pi + 1] = lct[ci + 1];
+          fullCanvas[pi + 2] = lct[ci + 2];
+          fullCanvas[pi + 3] = 255;
+        }
+      };
+
+      if (interlaced) {
+        for (let pass = 0; pass < 4; pass++) {
+          for (let ry = passStart[pass]; ry < fh; ry += passStep[pass]) drawRow(ry);
+        }
+      } else {
+        for (let ry = 0; ry < fh; ry++) drawRow(ry);
+      }
+
+      imgData.data.set(fullCanvas);
+      workCtx.putImageData(imgData, 0, 0);
+
+      const frameCv = document.createElement('canvas');
+      frameCv.width = outW;
+      frameCv.height = outH;
+      frameCv.getContext('2d').drawImage(workCanvas, 0, 0, outW, outH);
+      frames.push(frameCv);
+
+      if (gce.disposal === 2) {
+        for (let ry = 0; ry < fh; ry++) {
+          const dy = fy + ry;
+          if (dy < 0 || dy >= height) continue;
+          for (let rx = 0; rx < fw; rx++) {
+            const dx = fx + rx;
+            if (dx < 0 || dx >= width) continue;
+            const pi = (dy * width + dx) * 4;
+            fullCanvas[pi] = 0; fullCanvas[pi + 1] = 0; fullCanvas[pi + 2] = 0; fullCanvas[pi + 3] = 0;
+          }
+        }
+      } else if (gce.disposal === 3 && prevSnapshot) {
+        fullCanvas.set(prevSnapshot);
+      }
+
+      gce = { disposal: 0, delayMs: 100, transIndex: -1 };
+    }
+
+    if (!frames.length) throw new Error('Tidak ada frame pada GIF');
+    const sourceFrameCount = frames.length;
+    let kept = frames;
+    if (frames.length > MAX_STORED_GIF_FRAMES) {
+      kept = [];
+      for (let i = 0; i < MAX_STORED_GIF_FRAMES; i++) {
+        kept.push(frames[Math.round((i * (frames.length - 1)) / (MAX_STORED_GIF_FRAMES - 1))]);
+      }
+    }
+    return {
+      frames: kept,
+      width: outW,
+      height: outH,
+      sourceFrameCount,
+      decoderUsed: 'LZW Binary'
+    };
+  }
+
+  async function decodeGif(arrayBuffer) {
+    if (typeof ImageDecoder !== 'undefined' && (await ImageDecoder.isTypeSupported('image/gif'))) {
+      let decoder = null;
+      try {
+        decoder = new ImageDecoder({ data: arrayBuffer.slice(0), type: 'image/gif' });
+        await decoder.tracks.ready;
+        await decoder.completed.catch(() => {});
+        const count = decoder.tracks.selectedTrack.frameCount || 0;
+        if (count > 0) {
+          const take = Math.min(count, MAX_STORED_GIF_FRAMES);
+          const frames = [];
+          let outW = 0, outH = 0;
+          for (let i = 0; i < take; i++) {
+            const idx = take === 1 ? 0 : Math.round((i * (count - 1)) / (take - 1));
+            const res = await decoder.decode({ frameIndex: idx });
+            try {
+              const vf = res.image;
+              const vw = vf.displayWidth || vf.codedWidth;
+              const vh = vf.displayHeight || vf.codedHeight;
+              if (!outW) {
+                const scale = Math.min(1, MAX_DECODE_EDGE / Math.max(vw, vh));
+                outW = Math.max(1, Math.round(vw * scale));
+                outH = Math.max(1, Math.round(vh * scale));
+              }
+              const fc = document.createElement('canvas');
+              fc.width = outW;
+              fc.height = outH;
+              fc.getContext('2d').drawImage(vf, 0, 0, outW, outH);
+              frames.push(fc);
+            } finally {
+              res.image.close();
+            }
+          }
+          return {
+            frames,
+            width: outW,
+            height: outH,
+            sourceFrameCount: count,
+            decoderUsed: 'ImageDecoder'
+          };
+        }
+      } catch (_) {
+        // Fallback to pure JS GIF87a/GIF89a LZW decoder
+      } finally {
+        if (decoder) {
+          try { decoder.close(); } catch (_) {}
+        }
+      }
+    }
+    return decodeGifBinary(new Uint8Array(arrayBuffer));
+  }
+
+  function isGifFile(file, bytes) {
+    if (file.type === 'image/gif' || /\.gif$/i.test(file.name)) return true;
+    const hdr = String.fromCharCode(...bytes.slice(0, 6));
+    return hdr === 'GIF87a' || hdr === 'GIF89a';
+  }
+
+  function loadImageFromBlob(blob) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = () => resolve({ img, url });
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error('Gagal memuat gambar'));
+      };
+      img.src = url;
+    });
+  }
+
+  async function handleFiles(fileList) {
+    const files = Array.from(fileList || []);
+    if (!files.length) return;
+    $('status').textContent = 'Memuat media...';
+    let added = 0;
+
+    for (const file of files) {
+      try {
+        const buf = await file.arrayBuffer();
+        const bytes = new Uint8Array(buf);
+        if (isGifFile(file, bytes)) {
+          const decoded = await decodeGif(buf);
+          const thumbUrl = decoded.frames[0].toDataURL('image/jpeg', 0.72);
+          items.push({
+            id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
+            type: 'gif',
+            name: file.name,
+            width: decoded.width,
+            height: decoded.height,
+            rawFrames: decoded.frames,
+            sourceFrameCount: decoded.sourceFrameCount,
+            decoderUsed: decoded.decoderUsed,
+            targetFrames: Math.min(8, Math.max(4, decoded.frames.length)),
+            fps: 6,
+            playing: true,
+            playIndex: 0,
+            thumbUrl,
+            zoom: 1,
+            offsetX: 0,
+            offsetY: 0,
+            filter: 'ORIGINAL',
+            bright: 100,
+            contrast: 100
+          });
+          added++;
+        } else {
+          const { img, url } = await loadImageFromBlob(file);
+          items.push({
+            id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
+            type: 'static',
+            name: file.name,
+            width: img.naturalWidth || img.width,
+            height: img.naturalHeight || img.height,
+            source: img,
+            thumbUrl: url,
+            zoom: 1,
+            offsetX: 0,
+            offsetY: 0,
+            filter: 'ORIGINAL',
+            bright: 100,
+            contrast: 100
+          });
+          added++;
+        }
+      } catch (err) {
+        $('status').textContent = `Gagal memuat ${file.name}: ${err.message}`;
+      }
+    }
+
+    if (added > 0) {
+      activeIdx = items.length - 1;
+      syncControls();
+      renderThumbs();
+      render();
+      invalidateEstimate();
+      $('status').textContent = `${added} media berhasil dimuat.`;
+    }
+  }
+
+  // Pure JS ZIP (Method 0x00 STORED) + CRC32
+  const crcTable = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    crcTable[n] = c >>> 0;
+  }
+
+  function crc32(bytes) {
+    let c = 0xFFFFFFFF;
+    for (let i = 0; i < bytes.length; i++) c = crcTable[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  function buildZipStored(entries) {
+    const enc = new TextEncoder();
+    const locals = [];
+    const centrals = [];
+    let offset = 0;
+
+    for (const e of entries) {
+      const nameB = enc.encode(e.name);
+      const data = e.data;
+      const crc = crc32(data);
+
+      const lh = new Uint8Array(30 + nameB.length);
+      const lv = new DataView(lh.buffer);
+      lv.setUint32(0, 0x04034B50, true);
+      lv.setUint16(4, 20, true);
+      lv.setUint16(6, 0x0800, true);
+      lv.setUint16(8, 0, true);
+      lv.setUint16(12, 0x0021, true);
+      lv.setUint32(14, crc, true);
+      lv.setUint32(18, data.length, true);
+      lv.setUint32(22, data.length, true);
+      lv.setUint16(26, nameB.length, true);
+      lh.set(nameB, 30);
+      locals.push(lh, data);
+
+      const ch = new Uint8Array(46 + nameB.length);
+      const cv2 = new DataView(ch.buffer);
+      cv2.setUint32(0, 0x02014B50, true);
+      cv2.setUint16(4, 20, true);
+      cv2.setUint16(6, 20, true);
+      cv2.setUint16(8, 0x0800, true);
+      cv2.setUint16(10, 0, true);
+      cv2.setUint16(14, 0x0021, true);
+      cv2.setUint32(16, crc, true);
+      cv2.setUint32(20, data.length, true);
+      cv2.setUint32(24, data.length, true);
+      cv2.setUint16(28, nameB.length, true);
+      cv2.setUint32(42, offset, true);
+      ch.set(nameB, 46);
+      centrals.push(ch);
+
+      offset += lh.length + data.length;
+    }
+
+    const cSize = centrals.reduce((acc, b) => acc + b.length, 0);
+    const eocd = new Uint8Array(22);
+    const ev = new DataView(eocd.buffer);
+    ev.setUint32(0, 0x06054B50, true);
+    ev.setUint16(8, entries.length, true);
+    ev.setUint16(10, entries.length, true);
+    ev.setUint32(12, cSize, true);
+    ev.setUint32(16, offset, true);
+
+    return new Blob([...locals, ...centrals, eocd], { type: 'application/zip' });
+  }
+
+  // Pure JS 16-bit R5G6B5 BMP Encoder (14-byte BITMAPFILEHEADER + 56-byte BITMAPV3INFOHEADER)
+  function encodeBmpRgb565(imageData) {
+    const { width, height, data } = imageData;
+    const rowStride = ((width * 2) + 3) & ~3;
+    const pixelDataSize = rowStride * height;
+    const fileSize = BMP_HEADER_SIZE + pixelDataSize;
+    const buf = new Uint8Array(fileSize);
+    const dv = new DataView(buf.buffer);
+
+    buf[0] = 0x42; // 'B'
+    buf[1] = 0x4D; // 'M'
+    dv.setUint32(2, fileSize, true);
+    dv.setUint16(6, 0, true);
+    dv.setUint16(8, 0, true);
+    dv.setUint32(10, BMP_HEADER_SIZE, true);
+
+    dv.setUint32(14, 56, true);
+    dv.setInt32(18, width, true);
+    dv.setInt32(22, height, true);
+    dv.setUint16(26, 1, true);
+    dv.setUint16(28, 16, true);
+    dv.setUint32(30, 3, true); // BI_BITFIELDS
+    dv.setUint32(34, pixelDataSize, true);
+    dv.setInt32(38, 2835, true);
+    dv.setInt32(42, 2835, true);
+    dv.setUint32(46, 0, true);
+    dv.setUint32(50, 0, true);
+    dv.setUint32(54, 0x0000F800, true);
+    dv.setUint32(58, 0x000007E0, true);
+    dv.setUint32(62, 0x0000001F, true);
+    dv.setUint32(66, 0x00000000, true);
+
+    for (let y = 0; y < height; y++) {
+      const srcRow = (height - 1 - y) * width * 4;
+      const dstRow = BMP_HEADER_SIZE + y * rowStride;
+      for (let x = 0; x < width; x++) {
+        const s = srcRow + x * 4;
+        const rgb565 = ((data[s] & 0xF8) << 8) | ((data[s + 1] & 0xFC) << 3) | (data[s + 2] >> 3);
+        const d = dstRow + x * 2;
+        buf[d] = rgb565 & 0xFF;
+        buf[d + 1] = (rgb565 >>> 8) & 0xFF;
+      }
+    }
+    return buf;
+  }
+
+  function renderCanvasToBmpBytes(off, oc, item, source) {
+    drawItemFrameToContext(oc, item, source, false);
+    return encodeBmpRgb565(oc.getImageData(0, 0, W, H));
+  }
+
+  function renderScaledCanvas(item, source, targetW, targetH, includeWidgets) {
+    const cnv = document.createElement('canvas');
+    cnv.width = targetW;
+    cnv.height = targetH;
+    const c = cnv.getContext('2d', { willReadFrequently: true });
+    c.imageSmoothingEnabled = true;
+    c.imageSmoothingQuality = 'high';
     c.save();
-    buildShapePath(c);
-    c.clip();
-    let f = `brightness(${p.bright}%) contrast(${p.contrast}%)`;
-    if (p.filter === 'BW') f += ' grayscale(100%)';
-    if (p.filter === 'WARM') f += ' sepia(35%) saturate(130%)';
-    if (p.filter === 'COOL') f += ' hue-rotate(180deg) saturate(85%)';
-    c.filter = f;
-    const baseScale = Math.max(W / p.img.width, H / p.img.height) * p.scale;
-    const dw = p.img.width * baseScale, dh = p.img.height * baseScale;
-    c.drawImage(p.img, (W - dw) / 2 + p.ox, (H - dh) / 2 + p.oy, dw, dh);
+    c.scale(targetW / W, targetH / H);
+    drawItemFrameToContext(c, item, source, includeWidgets);
     c.restore();
+    return cnv;
+  }
 
-    if (document.getElementById('showBorder').checked) {
-      c.save(); buildShapePath(c);
-      c.strokeStyle = document.getElementById('borderColor').value;
-      c.lineWidth = 3; c.stroke(); c.restore();
+  async function encodeCanvasToJpegUnderLimit(canvas, maxBytes, startQuality) {
+    let q = Math.min(0.92, Math.max(0.40, startQuality));
+    const toBytes = async (qual) => {
+      const blob = await new Promise((res) => canvas.toBlob(res, 'image/jpeg', qual));
+      return new Uint8Array(await blob.arrayBuffer());
+    };
+    let bytes = await toBytes(q);
+    while (bytes.length >= maxBytes && q > 0.25) {
+      q = Math.max(0.25, Math.round((q - 0.08) * 100) / 100);
+      bytes = await toBytes(q);
+    }
+    if (bytes.length >= maxBytes) {
+      bytes = await toBytes(0.15);
+    }
+    return bytes;
+  }
+
+  function sanitizeArchiveTitle() {
+    return ($('themeTitle').value || 'Band9_Assets_194x368').replace(/[^a-zA-Z0-9_-]/g, '_') || 'Band9_Assets_194x368';
+  }
+
+  async function buildAssetZip(qualityPct) {
+    if (!items.length) return null;
+    const q = Math.min(90, Math.max(40, qualityPct || 85)) / 100;
+    const rawTitle = sanitizeArchiveTitle();
+
+    const off = document.createElement('canvas');
+    off.width = W;
+    off.height = H;
+    const oc = off.getContext('2d', { willReadFrequently: true });
+
+    const entries = [];
+    let seq = 1;
+
+    for (const item of items) {
+      if (item.type === 'static') {
+        const bytes = renderCanvasToBmpBytes(off, oc, item, item.source);
+        entries.push({ name: `bg_${String(seq++).padStart(2, '0')}.bmp`, data: bytes });
+      } else {
+        const sampled = getSampledGifFrames(item);
+        for (const frame of sampled) {
+          const bytes = renderCanvasToBmpBytes(off, oc, item, frame);
+          entries.push({ name: `bg_${String(seq++).padStart(2, '0')}.bmp`, data: bytes });
+        }
+      }
+    }
+
+    const previewItem = items[0];
+    const previewSource = previewItem.type === 'static' ? previewItem.source : getSampledGifFrames(previewItem)[0];
+    const resCanvas = renderScaledCanvas(previewItem, previewSource, PREVIEW_RES_W, PREVIEW_RES_H, true);
+    const resBytes = encodeBmpRgb565(resCanvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, PREVIEW_RES_W, PREVIEW_RES_H));
+    const coverCanvas = renderScaledCanvas(previewItem, previewSource, PREVIEW_COVER_W, PREVIEW_COVER_H, true);
+    const coverBytes = await encodeCanvasToJpegUnderLimit(coverCanvas, MAX_PREVIEW_JPEG_BYTES, Math.max(q, 0.86));
+    const iconCanvas = renderScaledCanvas(previewItem, previewSource, PREVIEW_ICON_W, PREVIEW_ICON_H, true);
+    const iconBytes = await encodeCanvasToJpegUnderLimit(iconCanvas, MAX_PREVIEW_JPEG_BYTES, Math.max(q, 0.88));
+
+    entries.push({ name: 'preview/res.bmp', data: resBytes });
+    entries.push({ name: 'preview/cover.jpg', data: coverBytes });
+    entries.push({ name: 'preview/icon.jpg', data: iconBytes });
+
+    const blob = buildZipStored(entries);
+    return { blob, title: rawTitle, count: entries.length, bgCount: seq - 1 };
+  }
+
+  async function renderActiveJpeg(qualityPct) {
+    const item = items[activeIdx];
+    const source = getCurrentSource(item);
+    if (!item || !source) return null;
+    const q = Math.min(90, Math.max(40, qualityPct)) / 100;
+    const off = document.createElement('canvas');
+    off.width = W;
+    off.height = H;
+    const oc = off.getContext('2d');
+    drawItemFrameToContext(oc, item, source, false);
+    const blob = await new Promise((res) => off.toBlob(res, 'image/jpeg', q));
+    const title = sanitizeArchiveTitle();
+    return { blob, filename: `${title}_${String(activeIdx + 1).padStart(2, '0')}.jpg` };
+  }
+
+  async function autoOptimize() {
+    if (!items.length) return;
+    $('autoOptBtn').disabled = true;
+    $('autoOptBtnGif').disabled = true;
+    $('status').textContent = 'Mengoptimalkan jumlah frame BMP 16-bit...';
+    $('gifOptStatus').textContent = 'Menghitung...';
+
+    try {
+      while (estimateBytes() > BUDGET_LIMIT_BYTES) {
+        const gifItems = items.filter((it) => it.type === 'gif' && it.targetFrames > 4);
+        if (!gifItems.length) break;
+        gifItems.sort((a, b) => b.targetFrames - a.targetFrames);
+        gifItems[0].targetFrames = Math.max(4, gifItems[0].targetFrames - 1);
+      }
+
+      const bytes = estimateBytes();
+      const kb = Math.round(bytes / 1024);
+      syncControls();
+      render();
+      updateBudgetUI(bytes);
+      const msg = bytes <= BUDGET_LIMIT_BYTES
+        ? `Dioptimalkan: ${kb} KB (≤ 790 KB, BMP 16-bit).`
+        : `Minimum tercapai: ${kb} KB (> 790 KB). Maks. 5 aset BMP 16-bit untuk Band 9.`;
+      $('status').textContent = msg;
+      $('gifOptStatus').textContent = `${kb} KB`;
+    } finally {
+      $('autoOptBtn').disabled = false;
+      $('autoOptBtnGif').disabled = false;
     }
   }
-  if (document.getElementById('showScrim').checked) {
-    const pos = document.getElementById('clockPos').value;
-    const y0 = pos === 'TOP' ? 0 : pos === 'CENTER' ? 110 : 230;
-    const g = c.createLinearGradient(0, y0, 0, y0 + 138);
-    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, 'rgba(0,0,0,0.55)'); g.addColorStop(1, 'rgba(0,0,0,0.75)');
-    c.fillStyle = g; c.fillRect(0, y0, W, 138);
+
+  function triggerDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
   }
-  if (includeWidgets) {
-    const pos = document.getElementById('clockPos').value;
-    const y = pos === 'TOP' ? 58 : pos === 'CENTER' ? 190 : 318;
-    c.fillStyle = document.getElementById('clockColor').value;
-    c.textAlign = 'center';
-    if (document.getElementById('clockLayout').value === 'HORIZONTAL') {
-      c.font = '700 38px system-ui'; c.fillText('09:41', W / 2, y);
-    } else {
-      c.font = '700 34px system-ui'; c.fillText('09', W / 2, y - 18); c.fillText('41', W / 2, y + 16);
+
+  async function exportZipAssets() {
+    if (!items.length) return;
+    $('exportZipBtn').disabled = true;
+    $('status').textContent = 'Mengemas ZIP Theme Studio (BMP 16-bit)...';
+    try {
+      const pkg = await buildAssetZip(parseInt($('jpegQ').value, 10));
+      if (!pkg) return;
+      updateBudgetUI();
+      triggerDownload(pkg.blob, `${pkg.title}.zip`);
+      $('status').textContent = `Selesai: ${pkg.title}.zip (${pkg.bgCount} BMP + 3 preview · ${(pkg.blob.size / 1024).toFixed(1)} KB)`;
+    } finally {
+      $('exportZipBtn').disabled = items.length === 0;
     }
-    c.font = '500 12px system-ui';
-    const meta = [];
-    if (document.getElementById('wDate').checked) meta.push('Jum, 04 Des');
-    if (document.getElementById('wBatt').checked) meta.push('88%');
-    if (meta.length) c.fillText(meta.join(' • '), W / 2, y + 28);
-    const health = [];
-    if (document.getElementById('wSteps').checked) health.push('8420 stp');
-    if (document.getElementById('wHr').checked) health.push('72 bpm');
-    if (health.length) c.fillText(health.join('  '), W / 2, y + 44);
   }
-}
 
-function render() { drawPhotoToContext(ctx, photos[activeIdx], true); }
+  async function exportSingleImage() {
+    if (!items.length) return;
+    $('exportSingleBtn').disabled = true;
+    $('status').textContent = 'Menyiapkan foto 194×368...';
+    try {
+      const res = await renderActiveJpeg(parseInt($('jpegQ').value, 10));
+      if (!res) return;
+      triggerDownload(res.blob, res.filename);
+      $('status').textContent = `Selesai: ${res.filename} (${(res.blob.size / 1024).toFixed(1)} KB)`;
+    } finally {
+      $('exportSingleBtn').disabled = !items[activeIdx];
+    }
+  }
 
-function autoClockColor() {
-  if (!photos.length) return;
-  const off = document.createElement('canvas'); off.width = W; off.height = H;
-  const oc = off.getContext('2d'); drawPhotoToContext(oc, photos[activeIdx], false);
-  const pos = document.getElementById('clockPos').value;
-  const y = pos === 'TOP' ? 20 : pos === 'CENTER' ? 150 : 280;
-  const data = oc.getImageData(20, y, W - 40, 60).data;
-  let lum = 0;
-  for (let i = 0; i < data.length; i += 4) lum += 0.299 * data[i] + 0.587 * data[i+1] + 0.114 * data[i+2];
-  const avg = lum / (data.length / 4);
-  document.getElementById('clockColor').value = avg > 135 ? '#000000' : '#ffffff';
+  function applyZoom(newZoom) {
+    const item = items[activeIdx];
+    if (!item || !Number.isFinite(newZoom)) return;
+    item.zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, newZoom));
+    clampItemTransform(item);
+    syncControls();
+    render();
+  }
+
+  function nudgePan(dx, dy) {
+    const item = items[activeIdx];
+    if (!item) return;
+    clampItemTransform(item, item.offsetX + dx, item.offsetY + dy, { notifyEdge: true });
+    syncControls();
+    render();
+  }
+
+  function autoClockColor() {
+    const item = items[activeIdx];
+    if (!item) return;
+    const off = document.createElement('canvas');
+    off.width = W;
+    off.height = H;
+    const oc = off.getContext('2d');
+    drawItemFrameToContext(oc, item, getCurrentSource(item), false);
+    const pos = $('clockPos').value;
+    const y = pos === 'TOP' ? 20 : pos === 'CENTER' ? 150 : 280;
+    const data = oc.getImageData(20, y, W - 40, 60).data;
+    let lum = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      lum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+    }
+    const avg = lum / (data.length / 4);
+    $('clockColor').value = avg > 135 ? '#000000' : '#ffffff';
+    render();
+  }
+
+  // Pointer Pan + Pinch-to-Zoom on Preview Canvas
+  cv.addEventListener('pointerdown', (e) => {
+    if (!items.length) return;
+    if (simMode && activePointers.size === 0) {
+      activeIdx = (activeIdx + 1) % items.length;
+      syncControls();
+      renderThumbs();
+      render();
+      return;
+    }
+    cv.setPointerCapture(e.pointerId);
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (activePointers.size === 2) {
+      const pts = Array.from(activePointers.values());
+      pinchStartDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+      pinchStartZoom = items[activeIdx].zoom;
+      pinchPrevMid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+    }
+  });
+
+  cv.addEventListener('pointermove', (e) => {
+    const item = items[activeIdx];
+    if (!item || !activePointers.has(e.pointerId)) return;
+    const rect = cv.getBoundingClientRect();
+    const rx = W / (rect.width || W);
+    const ry = H / (rect.height || H);
+
+    if (activePointers.size === 1) {
+      const prev = activePointers.get(e.pointerId);
+      const dx = (e.clientX - prev.x) * rx;
+      const dy = (e.clientY - prev.y) * ry;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      clampItemTransform(item, item.offsetX + dx, item.offsetY + dy, { notifyEdge: true });
+      syncTransformReadout(item);
+      render();
+    } else if (activePointers.size === 2) {
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const pts = Array.from(activePointers.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+      const mid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+      item.zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, pinchStartZoom * (dist / pinchStartDist)));
+      const dx = pinchPrevMid ? (mid.x - pinchPrevMid.x) * rx : 0;
+      const dy = pinchPrevMid ? (mid.y - pinchPrevMid.y) * ry : 0;
+      pinchPrevMid = mid;
+      clampItemTransform(item, item.offsetX + dx, item.offsetY + dy, { notifyEdge: true });
+      syncTransformReadout(item);
+      render();
+    }
+  });
+
+  function releasePointer(e) {
+    activePointers.delete(e.pointerId);
+    if (activePointers.size < 2) pinchPrevMid = null;
+  }
+
+  cv.addEventListener('pointerup', releasePointer);
+  cv.addEventListener('pointercancel', releasePointer);
+
+  cv.addEventListener('wheel', (e) => {
+    const item = items[activeIdx];
+    if (!item || simMode) return;
+    e.preventDefault();
+    const factor = Math.exp(-e.deltaY * 0.0015);
+    applyZoom(item.zoom * factor);
+  }, { passive: false });
+
+  // UI Event Bindings
+  $('addMediaBtn').addEventListener('click', () => $('fileIn').click());
+  $('fileIn').addEventListener('change', async (e) => {
+    await handleFiles(e.target.files);
+    e.target.value = '';
+  });
+
+  $('simBtn').addEventListener('click', () => {
+    simMode = !simMode;
+    $('simBtn').textContent = `Simulasi Tap: ${simMode ? 'ON' : 'OFF'}`;
+    $('simBtn').classList.toggle('active', simMode);
+    $('hint').textContent = simMode
+      ? 'Ketuk layar pratinjau untuk berganti foto/GIF.'
+      : 'Seret untuk geser, scroll atau cubit untuk zoom (min. 100%).';
+  });
+
+  $('gifPlayBtn').addEventListener('pointerdown', (e) => e.stopPropagation());
+  $('gifPlayBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    const item = items[activeIdx];
+    if (!item || item.type !== 'gif') return;
+    item.playing = !item.playing;
+    ensurePlaybackLoop();
+    updateGifOverlay(item);
+  });
+
+  $('zoom').addEventListener('input', (e) => {
+    syncSlider(e.target);
+    applyZoom(parseFloat(e.target.value) / 100);
+  });
+  $('zoomOutBtn').addEventListener('click', () => {
+    const item = items[activeIdx];
+    if (item) applyZoom(item.zoom - 0.1);
+  });
+  $('zoomInBtn').addEventListener('click', () => {
+    const item = items[activeIdx];
+    if (item) applyZoom(item.zoom + 0.1);
+  });
+  $('resetTransformBtn').addEventListener('click', () => {
+    const item = items[activeIdx];
+    if (!item) return;
+    item.zoom = 1;
+    item.offsetX = 0;
+    item.offsetY = 0;
+    syncControls();
+    render();
+  });
+  $('centerBtn').addEventListener('click', () => {
+    const item = items[activeIdx];
+    if (!item) return;
+    item.offsetX = 0;
+    item.offsetY = 0;
+    syncControls();
+    render();
+  });
+
+  $('panLeftBtn').addEventListener('click', () => nudgePan(-8, 0));
+  $('panRightBtn').addEventListener('click', () => nudgePan(8, 0));
+  $('panUpBtn').addEventListener('click', () => nudgePan(0, -8));
+  $('panDownBtn').addEventListener('click', () => nudgePan(0, 8));
+
+  $('moveLeftBtn').addEventListener('click', () => {
+    if (activeIdx <= 0) return;
+    [items[activeIdx], items[activeIdx - 1]] = [items[activeIdx - 1], items[activeIdx]];
+    activeIdx -= 1;
+    syncControls();
+    renderThumbs();
+    render();
+  });
+
+  $('moveRightBtn').addEventListener('click', () => {
+    if (activeIdx >= items.length - 1) return;
+    [items[activeIdx], items[activeIdx + 1]] = [items[activeIdx + 1], items[activeIdx]];
+    activeIdx += 1;
+    syncControls();
+    renderThumbs();
+    render();
+  });
+
+  $('deleteBtn').addEventListener('click', () => {
+    if (!items.length) return;
+    const [removed] = items.splice(activeIdx, 1);
+    if (removed && removed.type === 'static' && removed.thumbUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(removed.thumbUrl);
+    }
+    activeIdx = Math.max(0, Math.min(activeIdx, items.length - 1));
+    syncControls();
+    renderThumbs();
+    render();
+    invalidateEstimate();
+  });
+
+  document.querySelectorAll('.tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.tab;
+      document.querySelectorAll('.tab-btn').forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-selected', String(active));
+      });
+      document.querySelectorAll('.tab-content').forEach((panel) => {
+        panel.classList.toggle('active', panel.id === `tab-${target}`);
+      });
+    });
+  });
+
+  $('shape').addEventListener('change', () => {
+    items.forEach((item) => clampItemTransform(item));
+    syncControls();
+    render();
+    invalidateEstimate();
+  });
+
+  $('radius').addEventListener('input', (e) => {
+    $('radiusVal').textContent = `${e.target.value} px`;
+    syncSlider(e.target);
+    render();
+  });
+
+  $('filter').addEventListener('change', (e) => {
+    const item = items[activeIdx];
+    if (!item) return;
+    item.filter = e.target.value;
+    render();
+    invalidateEstimate();
+  });
+
+  $('bright').addEventListener('input', (e) => {
+    syncSlider(e.target);
+    $('brightVal').textContent = `${e.target.value}%`;
+    const item = items[activeIdx];
+    if (!item) return;
+    item.bright = parseInt(e.target.value, 10);
+    render();
+    invalidateEstimate();
+  });
+
+  $('contrast').addEventListener('input', (e) => {
+    syncSlider(e.target);
+    $('contrastVal').textContent = `${e.target.value}%`;
+    const item = items[activeIdx];
+    if (!item) return;
+    item.contrast = parseInt(e.target.value, 10);
+    render();
+    invalidateEstimate();
+  });
+
+  ['showBorder', 'borderColor', 'showScrim', 'clockLayout', 'clockPos', 'clockColor', 'wDate', 'wBatt', 'wSteps', 'wHr'].forEach((id) => {
+    $(id).addEventListener('change', render);
+  });
+
+  $('autoContrastBtn').addEventListener('click', autoClockColor);
+
+  $('gifFrames').addEventListener('input', (e) => {
+    syncSlider(e.target);
+    const item = items[activeIdx];
+    if (!item || item.type !== 'gif') return;
+    item.targetFrames = Math.min(16, Math.max(4, parseInt(e.target.value, 10)));
+    item.playIndex = 0;
+    syncControls();
+    render();
+    invalidateEstimate();
+  });
+
+  $('gifFps').addEventListener('input', (e) => {
+    syncSlider(e.target);
+    const item = items[activeIdx];
+    if (!item || item.type !== 'gif') return;
+    item.fps = Math.min(12, Math.max(2, parseInt(e.target.value, 10)));
+    $('gifFpsVal').textContent = `${item.fps} FPS`;
+  });
+
+  const onQualityInput = (e) => {
+    setJpegQuality(parseInt(e.target.value, 10));
+    invalidateEstimate();
+  };
+  $('jpegQ').addEventListener('input', onQualityInput);
+  $('gifJpegQ').addEventListener('input', onQualityInput);
+
+  $('autoOptBtn').addEventListener('click', autoOptimize);
+  $('autoOptBtnGif').addEventListener('click', autoOptimize);
+  $('exportZipBtn').addEventListener('click', exportZipAssets);
+  $('exportSingleBtn').addEventListener('click', exportSingleImage);
+
+  $('screenStage').addEventListener('contentvisibilityautostatechange', (e) => {
+    stageSkipped = Boolean(e.skipped);
+    ensurePlaybackLoop();
+  });
+  document.addEventListener('visibilitychange', ensurePlaybackLoop);
+
+  // Read-only test inspection helper for automated verification
+  window.__walpmake = {
+    decodeGifBinary,
+    encodeBmpRgb565,
+    buildAssetZip: () => buildAssetZip(parseInt($('jpegQ').value, 10)),
+    renderActiveJpeg: () => renderActiveJpeg(parseInt($('jpegQ').value, 10)),
+    getState: () => ({
+      activeIdx,
+      count: items.length,
+      activeItem: items[activeIdx] ? {
+        type: items[activeIdx].type,
+        zoom: items[activeIdx].zoom,
+        offsetX: items[activeIdx].offsetX,
+        offsetY: items[activeIdx].offsetY,
+        targetFrames: items[activeIdx].targetFrames,
+        fps: items[activeIdx].fps,
+        playing: items[activeIdx].playing,
+        decoderUsed: items[activeIdx].decoderUsed
+      } : null,
+      jpegQ: parseInt($('jpegQ').value, 10),
+      lastBytesExact
+    })
+  };
+
+  syncAllSliders();
+  updateBudgetUI(0);
   render();
-}
-
-function estimateBudget() {
-  const q = parseInt(document.getElementById('jpegQ').value);
-  const estPerPhotoKb = Math.round(14 + (q - 40) * 0.45);
-  const totalKb = photos.length * estPerPhotoKb + 15;
-  document.getElementById('budgetText').textContent = `${totalKb} KB / 1800 KB (${photos.length} foto)`;
-  const fill = document.getElementById('budgetFill');
-  fill.style.width = Math.min(100, (totalKb / 1800) * 100) + '%';
-  fill.classList.toggle('warn', totalKb > 1800);
-}
-
-// Pure JS ZIP (STORED) + CRC32
-const crcTable = new Uint32Array(256).map((_, n) => {
-  let c = n; for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); return c >>> 0;
-});
-function crc32(bytes) {
-  let c = 0xFFFFFFFF; for (let i = 0; i < bytes.length; i++) c = crcTable[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0;
-}
-function buildZipStored(entries) {
-  const enc = new TextEncoder(), locals = [], centrals = [];
-  let offset = 0;
-  for (const e of entries) {
-    const nameB = enc.encode(e.name), data = e.data, crc = crc32(data);
-    const lh = new Uint8Array(30 + nameB.length), lv = new DataView(lh.buffer);
-    lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true); lv.setUint16(8, 0, true);
-    lv.setUint32(14, crc, true); lv.setUint32(18, data.length, true); lv.setUint32(22, data.length, true);
-    lv.setUint16(26, nameB.length, true); lh.set(nameB, 30);
-    locals.push(lh, data);
-
-    const ch = new Uint8Array(46 + nameB.length), cv2 = new DataView(ch.buffer);
-    cv2.setUint32(0, 0x02014b50, true); cv2.setUint16(4, 20, true); cv2.setUint16(6, 20, true);
-    cv2.setUint16(10, 0, true); cv2.setUint32(16, crc, true); cv2.setUint32(20, data.length, true);
-    cv2.setUint32(24, data.length, true); cv2.setUint16(28, nameB.length, true); cv2.setUint32(42, offset, true);
-    ch.set(nameB, 46); centrals.push(ch);
-    offset += lh.length + data.length;
-  }
-  const cSize = centrals.reduce((a, b) => a + b.length, 0);
-  const eocd = new Uint8Array(22), ev = new DataView(eocd.buffer);
-  ev.setUint32(0, 0x06054b50, true); ev.setUint16(8, entries.length, true); ev.setUint16(10, entries.length, true);
-  ev.setUint32(12, cSize, true); ev.setUint32(16, offset, true);
-  return new Blob([...locals, ...centrals, eocd], { type: 'application/octet-stream' });
-}
-
-async function exportHwt() {
-  const title = (document.getElementById('themeTitle').value || 'Band9_Album').replace(/[^a-zA-Z0-9_-]/g, '_');
-  const q = parseInt(document.getElementById('jpegQ').value) / 100;
-  const off = document.createElement('canvas'); off.width = W; off.height = H;
-  const oc = off.getContext('2d');
-  const entries = [], names = [];
-
-  for (let i = 0; i < photos.length; i++) {
-    drawPhotoToContext(oc, photos[i], false);
-    const blob = await new Promise(r => off.toBlob(r, 'image/jpeg', q));
-    const bytes = new Uint8Array(await blob.arrayBuffer());
-    const name = `bg_${String(i + 1).padStart(2, '0')}.jpg`;
-    names.push(name);
-    entries.push({ name: `com.huawei.watchface/res/drawable-xxhdpi/${name}`, data: bytes });
-    if (i === 0) entries.push({ name: 'preview.jpg', data: bytes });
-  }
-
-  const enc = new TextEncoder();
-  const descXml = `<?xml version="1.0" encoding="utf-8"?>\n<HwTheme><title>${title}</title><title-cn>${title}</title-cn><author>WalpmakeWeb</author><designer>WalpmakeWeb</designer><screen>194x368</screen><version>1.0.0</version><font>Default</font><font-cn>Default</font-cn><briefinfo>Album ${names.length} Foto</briefinfo></HwTheme>`;
-  const tz = document.getElementById('tapZone').value;
-  const ty = tz === 'CENTER' ? 92 : tz === 'BOTTOM' ? 184 : 0;
-  const th = tz === 'FULL' ? H : 184;
-  const pos = document.getElementById('clockPos').value;
-  const cy = pos === 'TOP' ? 30 : pos === 'CENTER' ? 160 : 290;
-  const color = document.getElementById('clockColor').value;
-  const imgNodes = names.map((n, i) => `<Image index="${i}" name="${n}" />`).join('\n    ');
-  const cfgXml = `<?xml version="1.0" encoding="utf-8"?>\n<WatchFace width="${W}" height="${H}">\n  <Widget type="ImageSwitch" x="0" y="${ty}" width="${W}" height="${th}" touchAction="next">\n    ${imgNodes}\n  </Widget>\n  <Widget type="DigitalClock" x="20" y="${cy}" width="154" height="50" align="center" color="${color}" fontSize="36" />\n</WatchFace>`;
-
-  entries.push({ name: 'description.xml', data: enc.encode(descXml) });
-  entries.push({ name: 'com.huawei.watchface/watch_face_config.xml', data: enc.encode(cfgXml) });
-
-  const zipBlob = buildZipStored(entries);
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(zipBlob); a.download = `${title}.hwt`; a.click();
-  document.getElementById('status').textContent = `Selesai: ${title}.hwt (${(zipBlob.size / 1024).toFixed(1)} KB)`;
-}
-render();
+})();
 </script>
 </body>
 </html>
