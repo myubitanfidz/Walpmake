@@ -849,8 +849,12 @@
 
   .export-actions {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
+  }
+
+  .export-actions .primary {
+    grid-column: 1 / -1;
   }
 
   @media (max-width: 540px) {
@@ -1108,15 +1112,16 @@
         </label>
 
         <label class="field">
-          <span class="field-head">Kualitas JPEG (Preview &amp; Satuan) <span class="field-val num" id="qVal">76%</span></span>
+          <span class="field-head">Kualitas JPEG Preview <span class="field-val num" id="qVal">76%</span></span>
           <input type="range" id="jpegQ" min="40" max="90" step="1" value="76">
         </label>
 
         <div class="export-actions">
-          <button type="button" class="primary" id="exportZipBtn" disabled>Export ZIP Theme Studio (BMP 16-bit)</button>
-          <button type="button" id="exportSingleBtn" disabled>Simpan Foto Aktif (.jpg)</button>
+          <button type="button" class="primary" id="exportStudioBtn" disabled>Paket Theme Studio (.zip)</button>
+          <button type="button" id="exportBmpOnlyBtn" disabled>BMP Saja (.zip)</button>
+          <button type="button" id="exportSingleBtn" disabled>Foto Aktif (.bmp)</button>
         </div>
-        <p class="small">Arsip ZIP STORED berisi <code>bg_01.bmp</code> dst. (<span class="num">194&times;368</span>, BMP 16-bit R5G6B5) serta <code>preview/res.bmp</code>, <code>cover.jpg</code>, dan <code>icon.jpg</code> siap langsung masuk Huawei Theme Studio.</p>
+        <p class="small"><strong>Paket Theme Studio</strong> berisi <code>bg_01.bmp</code> dst. (<span class="num">194&times;368</span>, 16-bit R5G6B5) plus folder <code>preview/</code> (<code>res.bmp</code>, <code>cover.jpg</code>, <code>icon.jpg</code>). <strong>BMP Saja</strong> hanya mengemas <code>bg_*.bmp</code>, sedangkan <strong>Foto Aktif</strong> mengunduh 1 file <code>.bmp</code>.</p>
         <div class="status-line num" id="status" aria-live="polite"></div>
       </div>
     </section>
@@ -1135,7 +1140,7 @@
   const PREVIEW_COVER_H = 960;
   const PREVIEW_ICON_W = 206;
   const PREVIEW_ICON_H = 390;
-  const MAX_PREVIEW_JPEG_BYTES = 200 * 1024;
+  const MAX_PREVIEW_JPEG_BYTES = 195 * 1024;
   const BMP_HEADER_SIZE = 70;
   const BMP_BG_BYTES = BMP_HEADER_SIZE + (((W * 2 + 3) & ~3) * H); // 142,854 B (~140 KB)
   const BMP_RES_BYTES = BMP_HEADER_SIZE + (((PREVIEW_RES_W * 2 + 3) & ~3) * PREVIEW_RES_H); // 60,046 B (~59 KB)
@@ -1457,7 +1462,8 @@
   function syncControls() {
     const item = items[activeIdx];
     const hasItem = Boolean(item);
-    $('exportZipBtn').disabled = items.length === 0;
+    $('exportStudioBtn').disabled = items.length === 0;
+    $('exportBmpOnlyBtn').disabled = items.length === 0;
     $('exportSingleBtn').disabled = !hasItem;
     $('deleteBtn').disabled = !hasItem;
     $('moveLeftBtn').disabled = !hasItem || activeIdx === 0;
@@ -1542,10 +1548,10 @@
     return { staticCount, gifFrames, totalFrames: staticCount + gifFrames };
   }
 
-  function estimateBytes() {
+  function estimateBytes(includePreview = true) {
     if (!items.length) return 0;
     const { totalFrames } = countExportAssets();
-    return totalFrames * BMP_BG_BYTES + BMP_RES_BYTES;
+    return totalFrames * BMP_BG_BYTES + (includePreview ? BMP_RES_BYTES : 0);
   }
 
   function updateRingElement(el, pct, state, text) {
@@ -2058,8 +2064,9 @@
   }
 
   // Pure JS 16-bit R5G6B5 BMP Encoder (14-byte BITMAPFILEHEADER + 56-byte BITMAPV3INFOHEADER)
-  function encodeBmpRgb565(imageData) {
-    const { width, height, data } = imageData;
+  function encodeBmp16R5G6B5(canvas) {
+    const c = canvas.getContext('2d', { willReadFrequently: true });
+    const { width, height, data } = c.getImageData(0, 0, canvas.width, canvas.height);
     const rowStride = ((width * 2) + 3) & ~3;
     const pixelDataSize = rowStride * height;
     const fileSize = BMP_HEADER_SIZE + pixelDataSize;
@@ -2105,7 +2112,7 @@
 
   function renderCanvasToBmpBytes(off, oc, item, source) {
     drawItemFrameToContext(oc, item, source, false);
-    return encodeBmpRgb565(oc.getImageData(0, 0, W, H));
+    return encodeBmp16R5G6B5(off);
   }
 
   function renderScaledCanvas(item, source, targetW, targetH, includeWidgets) {
@@ -2143,9 +2150,10 @@
     return ($('themeTitle').value || 'Band9_Assets_194x368').replace(/[^a-zA-Z0-9_-]/g, '_') || 'Band9_Assets_194x368';
   }
 
-  async function buildAssetZip(qualityPct) {
+  async function buildAssetZip(includePreview = true) {
     if (!items.length) return null;
-    const q = Math.min(90, Math.max(40, qualityPct || 85)) / 100;
+    const qualityPct = parseInt($('jpegQ').value, 10);
+    const q = Math.min(90, Math.max(40, qualityPct || 76)) / 100;
     const rawTitle = sanitizeArchiveTitle();
 
     const off = document.createElement('canvas');
@@ -2169,36 +2177,37 @@
       }
     }
 
-    const previewItem = items[0];
-    const previewSource = previewItem.type === 'static' ? previewItem.source : getSampledGifFrames(previewItem)[0];
-    const resCanvas = renderScaledCanvas(previewItem, previewSource, PREVIEW_RES_W, PREVIEW_RES_H, true);
-    const resBytes = encodeBmpRgb565(resCanvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, PREVIEW_RES_W, PREVIEW_RES_H));
-    const coverCanvas = renderScaledCanvas(previewItem, previewSource, PREVIEW_COVER_W, PREVIEW_COVER_H, true);
-    const coverBytes = await encodeCanvasToJpegUnderLimit(coverCanvas, MAX_PREVIEW_JPEG_BYTES, Math.max(q, 0.86));
-    const iconCanvas = renderScaledCanvas(previewItem, previewSource, PREVIEW_ICON_W, PREVIEW_ICON_H, true);
-    const iconBytes = await encodeCanvasToJpegUnderLimit(iconCanvas, MAX_PREVIEW_JPEG_BYTES, Math.max(q, 0.88));
+    if (includePreview) {
+      const previewItem = items[0];
+      const previewSource = previewItem.type === 'static' ? previewItem.source : getSampledGifFrames(previewItem)[0];
+      const resCanvas = renderScaledCanvas(previewItem, previewSource, PREVIEW_RES_W, PREVIEW_RES_H, true);
+      const resBytes = encodeBmp16R5G6B5(resCanvas);
+      const coverCanvas = renderScaledCanvas(previewItem, previewSource, PREVIEW_COVER_W, PREVIEW_COVER_H, true);
+      const coverBytes = await encodeCanvasToJpegUnderLimit(coverCanvas, MAX_PREVIEW_JPEG_BYTES, Math.max(q, 0.86));
+      const iconCanvas = renderScaledCanvas(previewItem, previewSource, PREVIEW_ICON_W, PREVIEW_ICON_H, true);
+      const iconBytes = await encodeCanvasToJpegUnderLimit(iconCanvas, MAX_PREVIEW_JPEG_BYTES, Math.max(q, 0.88));
 
-    entries.push({ name: 'preview/res.bmp', data: resBytes });
-    entries.push({ name: 'preview/cover.jpg', data: coverBytes });
-    entries.push({ name: 'preview/icon.jpg', data: iconBytes });
+      entries.push({ name: 'preview/res.bmp', data: resBytes });
+      entries.push({ name: 'preview/cover.jpg', data: coverBytes });
+      entries.push({ name: 'preview/icon.jpg', data: iconBytes });
+    }
 
     const blob = buildZipStored(entries);
-    return { blob, title: rawTitle, count: entries.length, bgCount: seq - 1 };
+    return { blob, title: rawTitle, count: entries.length, bgCount: seq - 1, includePreview: Boolean(includePreview) };
   }
 
-  async function renderActiveJpeg(qualityPct) {
+  function renderActiveBmp() {
     const item = items[activeIdx];
     const source = getCurrentSource(item);
     if (!item || !source) return null;
-    const q = Math.min(90, Math.max(40, qualityPct)) / 100;
     const off = document.createElement('canvas');
     off.width = W;
     off.height = H;
-    const oc = off.getContext('2d');
-    drawItemFrameToContext(oc, item, source, false);
-    const blob = await new Promise((res) => off.toBlob(res, 'image/jpeg', q));
+    const oc = off.getContext('2d', { willReadFrequently: true });
+    const bytes = renderCanvasToBmpBytes(off, oc, item, source);
+    const blob = new Blob([bytes], { type: 'image/bmp' });
     const title = sanitizeArchiveTitle();
-    return { blob, filename: `${title}_${String(activeIdx + 1).padStart(2, '0')}.jpg` };
+    return { blob, bytes, filename: `${title}_${String(activeIdx + 1).padStart(2, '0')}.bmp` };
   }
 
   async function autoOptimize() {
@@ -2241,27 +2250,34 @@
     setTimeout(() => URL.revokeObjectURL(url), 1500);
   }
 
-  async function exportZipAssets() {
+  async function exportZipAssets(includePreview = true) {
     if (!items.length) return;
-    $('exportZipBtn').disabled = true;
-    $('status').textContent = 'Mengemas ZIP Theme Studio (BMP 16-bit)...';
+    $('exportStudioBtn').disabled = true;
+    $('exportBmpOnlyBtn').disabled = true;
+    $('status').textContent = includePreview
+      ? 'Mengemas Paket Theme Studio (.zip)...'
+      : 'Mengemas BMP Saja (.zip)...';
     try {
-      const pkg = await buildAssetZip(parseInt($('jpegQ').value, 10));
+      const pkg = await buildAssetZip(includePreview);
       if (!pkg) return;
       updateBudgetUI();
-      triggerDownload(pkg.blob, `${pkg.title}.zip`);
-      $('status').textContent = `Selesai: ${pkg.title}.zip (${pkg.bgCount} BMP + 3 preview · ${(pkg.blob.size / 1024).toFixed(1)} KB)`;
+      const filename = includePreview ? `${pkg.title}.zip` : `${pkg.title}_bmp.zip`;
+      triggerDownload(pkg.blob, filename);
+      $('status').textContent = includePreview
+        ? `Selesai: ${filename} (${pkg.bgCount} BMP + 3 preview · ${(pkg.blob.size / 1024).toFixed(1)} KB)`
+        : `Selesai: ${filename} (${pkg.bgCount} BMP · ${(pkg.blob.size / 1024).toFixed(1)} KB)`;
     } finally {
-      $('exportZipBtn').disabled = items.length === 0;
+      $('exportStudioBtn').disabled = items.length === 0;
+      $('exportBmpOnlyBtn').disabled = items.length === 0;
     }
   }
 
-  async function exportSingleImage() {
+  function exportSingleImage() {
     if (!items.length) return;
     $('exportSingleBtn').disabled = true;
-    $('status').textContent = 'Menyiapkan foto 194×368...';
+    $('status').textContent = 'Menyiapkan BMP 194×368...';
     try {
-      const res = await renderActiveJpeg(parseInt($('jpegQ').value, 10));
+      const res = renderActiveBmp();
       if (!res) return;
       triggerDownload(res.blob, res.filename);
       $('status').textContent = `Selesai: ${res.filename} (${(res.blob.size / 1024).toFixed(1)} KB)`;
@@ -2554,7 +2570,8 @@
 
   $('autoOptBtn').addEventListener('click', autoOptimize);
   $('autoOptBtnGif').addEventListener('click', autoOptimize);
-  $('exportZipBtn').addEventListener('click', exportZipAssets);
+  $('exportStudioBtn').addEventListener('click', () => exportZipAssets(true));
+  $('exportBmpOnlyBtn').addEventListener('click', () => exportZipAssets(false));
   $('exportSingleBtn').addEventListener('click', exportSingleImage);
 
   $('screenStage').addEventListener('contentvisibilityautostatechange', (e) => {
@@ -2566,9 +2583,10 @@
   // Read-only test inspection helper for automated verification
   window.__walpmake = {
     decodeGifBinary,
-    encodeBmpRgb565,
-    buildAssetZip: () => buildAssetZip(parseInt($('jpegQ').value, 10)),
-    renderActiveJpeg: () => renderActiveJpeg(parseInt($('jpegQ').value, 10)),
+    encodeBmp16R5G6B5,
+    buildAssetZip: (includePreview = true) => buildAssetZip(includePreview),
+    renderActiveBmp,
+    estimateBytes: (includePreview = true) => estimateBytes(includePreview),
     getState: () => ({
       activeIdx,
       count: items.length,
